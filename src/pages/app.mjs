@@ -34,18 +34,22 @@ function sectionCopy(items) {
 export function appPage(app, prefix) {
   const appName = escapeHtml(app.name);
   const { hero } = app;
+  const [heroImage] = hero.images;
+  const wideHero = hero.images.length === 1 && heroImage.width > heroImage.height;
+  const introduction = hero.paragraphs.map(text => `<p>${textWithBreaks(text)}</p>`).join('');
   const actions = hero.links.length
     ? appLinks(hero.links, true)
     : '<a class="button button-primary" href="#app-features" data-primary>了解应用</a>';
   return `<div class="shell page-stack">
-    <section class="card app-hero" data-full-row>
+    <section class="card app-hero${wideHero ? ' app-hero-wide' : ''}" data-full-row>
       <div class="app-hero-copy">
         <h1>${appName}</h1>
         <p class="lead">${escapeHtml(hero.tagline)}</p>
-        ${hero.paragraphs.map(text => `<p>${textWithBreaks(text)}</p>`).join('')}
+        ${wideHero ? '' : introduction}
         <div class="actions" data-toolbar>${actions}</div>
       </div>
       ${appImages(prefix, app.name, hero.images, true)}
+      ${wideHero && introduction ? `<div class="app-introduction">${introduction}</div>` : ''}
     </section>
     <div class="page-stack app-features" id="app-features">
       ${app.sections.map(section => {

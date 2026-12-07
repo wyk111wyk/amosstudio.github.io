@@ -54,20 +54,27 @@ function copyWithSelection(text, trigger) {
   }
 }
 
+const copyStatuses = document.querySelectorAll('.copy-status');
+let latestCopy;
+
 for (const trigger of document.querySelectorAll('[data-copy]')) {
   const copyStatus = trigger.closest('.entry-card').querySelector('.copy-status');
   trigger.addEventListener('click', async () => {
-    const text = trigger.dataset.copy;
-    copyStatus.textContent = '';
+    const request = Symbol();
+    latestCopy = request;
+    const { copy: text, copyLabel: label } = trigger.dataset;
+    for (const status of copyStatuses) status.textContent = '';
+
+    let copied = true;
     try {
       await navigator.clipboard.writeText(text);
-      copyStatus.textContent = '复制成功';
     } catch {
-      let copied = false;
+      if (latestCopy !== request) return;
+      copied = false;
       try {
         copied = copyWithSelection(text, trigger);
       } catch {}
-      copyStatus.textContent = copied ? '复制成功' : '可手动复制 ' + text;
     }
+    if (latestCopy === request) copyStatus.textContent = copied ? '已复制：' + label : '可手动复制：' + text;
   });
 }

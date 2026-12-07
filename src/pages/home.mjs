@@ -10,7 +10,7 @@ const platformFeatures = [
 function appCard(app) {
   const icon = image('./', app.icon, app.name + '图标', { width: 72, height: 72 });
   const title = escapeHtml(app.name);
-  return `<article class="card app-card"${app.id ? ` id="${app.id}"` : ''}>
+  return `<article class="card app-card"${app.id ? ` id="${escapeHtml(app.id)}"` : ''}>
     ${app.path ? `<a class="app-icon" href="./${escapeHtml(app.path)}" aria-label="${title}详情">${icon}</a>` : `<div class="app-icon">${icon}</div>`}
     <h3>${title}</h3>
     ${app.text.map(text => `<p class="muted">${escapeHtml(text)}</p>`).join('')}

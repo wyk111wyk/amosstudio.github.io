@@ -78,7 +78,7 @@ export function gymPage({ store, pricing, levels, faq, download }) {
           <h3>${miniProgram}</h3>
           <p>在微信搜索「${miniProgram}」，也可到店扫码打开。安卓用户和美团、抖音团购用户可用微信完成购卡、核销及实名绑店。</p>
           <div class="actions" data-toolbar>
-            <button class="button button-primary" type="button" data-copy="${miniProgram}" data-primary>复制小程序名称</button>
+            <button class="button button-primary" type="button" data-copy="${miniProgram}" data-copy-label="小程序名称「${miniProgram}」" data-primary>复制小程序名称</button>
           </div>
           <p class="copy-status" role="status"></p>
         </article>
@@ -88,7 +88,7 @@ export function gymPage({ store, pricing, levels, faq, download }) {
           <p>用 iPhone 下载「${miniProgram}」，自助管理会籍、核销团购、查看训练记录。</p>
           <div class="actions" data-toolbar>
             <a class="button button-primary" href="${escapeHtml(download)}" data-primary>前往 App Store</a>
-            <button class="button" type="button" data-copy="${escapeHtml(download)}" data-primary>复制下载链接</button>
+            <button class="button" type="button" data-copy="${escapeHtml(download)}" data-copy-label="App Store 下载链接" data-primary>复制下载链接</button>
           </div>
           <p class="copy-status" role="status"></p>
         </article>

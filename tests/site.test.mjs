@@ -171,15 +171,52 @@ test('reissued AK23 policy and article terms appear in server-rendered HTML', ()
   const behavior = html['amosgym-actiondeal.html'];
   const privacy = html['amosgym-privacydeal.html'];
   assert.match(member, /2026年12月7日/);
+  assert.match(behavior, /生效日期：2026年12月7日/);
   assert.match(privacy, /2026年12月7日/);
   assert.doesNotMatch(member, /达人认证|用完次数前无法改为|单个账户/);
   assert.doesNotMatch(behavior, /24小时|按日期返还剩余部分/);
   assert.doesNotMatch(privacy, /IMEI|IMSI|AndroidID|OAID|MAC地址|微博平台|社交达人/);
   for (const path of ['amosgym/amosgym-banner01.html', 'amosgym/amosgym-letter.html']) {
     assert.match(html[path], /每日 07:00–22:00 超长时段无人自助营业/);
-    assert.doesNotMatch(html[path], /24小时|通宵营业/);
+    assert.doesNotMatch(html[path], /一定还亮着|随时随地|随时可以运动|随时健身|24\s*小时|通宵营业/, path);
   }
   const management = html['amosgym/amosgym-banner02.html'];
   assert.match(management, /微信小程序与 iOS App 均支持完整自助管理/);
   assert.match(management, /免费解锁《小白训练指南》/);
+});
+
+test('AK23 transfer and expiry terms qualify eligibility in the agreement and gym FAQ', () => {
+  const member = html['amosgym-memberdeal.html'];
+  const gym = html['amosgym/amosgym.html'];
+  const transfers = [
+    ...[...member.matchAll(/<li>[^<]*通过系统整卡转让[^<]*<\/li>/g)].map(([clause]) => clause),
+    gym.match(/<summary>次卡什么时候冻结？可以转让吗？<\/summary>\s*<p>([^<]+)<\/p>/)?.[1],
+  ];
+  assert.equal(transfers.length, 3, 'Expected both agreement clauses and the FAQ answer');
+  for (const clause of transfers) {
+    assert.match(clause, /所购次卡商品明确开放转让功能且次卡未过期、仍有剩余次数/);
+    assert.match(clause, /通过系统整卡转让给其他注册会员/);
+    assert.match(clause, /受防刷频控限制，已兑换的日期不随卡转让/);
+    assert.match(clause, /以购买下单时该卡种公示说明为准/);
+    assert.match(clause, /时段卡不支持转让/);
+  }
+  for (const body of [member, transfers.at(-1)]) {
+    assert.match(body, /设有有效期的次卡到期后剩余未用次数清零/);
+  }
+  for (const body of [member, gym]) {
+    assert.match(body, /仅限已设置学生折扣价的在售商品享受学生折扣/);
+  }
+});
+
+test('AK23 agreement, behavior rules and FAQ agree on age boundaries for verification', () => {
+  const gym = html['amosgym/amosgym.html'];
+  const faqAnswer = gym.match(/<summary>第一次到店怎样实名认证、录入人脸和绑定门店？<\/summary>\s*<p>([^<]+)<\/p>/)?.[1];
+  const behavior = html['amosgym-actiondeal.html'];
+  for (const body of [html['amosgym-memberdeal.html'], behavior, faqAnswer]) {
+    assert.match(body, /16 至 60 周岁（含）持中国大陆居民身份证的会员，可通过线上身份证二要素（姓名、身份证号码）核验/);
+    assert.match(body, /超过 60 周岁或持非大陆身份证件/);
+    assert.match(body, /未满 16 周岁暂不提供服务/);
+    assert.doesNotMatch(body, /16\s*[-–—]\s*60|60\s*周岁以上/);
+  }
+  assert.match(behavior, /超过 60 周岁会员按《AK23会员协议》办理核验及适用路径/);
 });

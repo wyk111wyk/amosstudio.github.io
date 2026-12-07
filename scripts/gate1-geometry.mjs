@@ -26,7 +26,16 @@ export function inspectPage(spec) {
     `DocHorizontalOverflow: scrollWidth=${root.scrollWidth}, clientWidth=${root.clientWidth}`);
 
   for (const selector of spec.required) inspect('required ' + selector, selector, () => []);
-  if (spec.passthrough) return checks;
+  if (spec.passthrough) {
+    inspect('contrast standalone text', 'main h1, main p, main .badge', element => {
+      const style = getComputedStyle(element);
+      const background = element.matches('.badge') ? style.backgroundColor : getComputedStyle(document.body).backgroundColor;
+      const ratio = contrastRatio(style.color, background);
+      const min = element.matches('h1') ? 3 : 4.5;
+      return ratio >= min ? [] : [`ContrastRatio: ${element.tagName}=${ratio.toFixed(3)} < ${min}`];
+    });
+    return checks;
+  }
 
   check('renderedTheme', root.dataset.theme === spec.theme && getComputedStyle(root).colorScheme === spec.theme,
     `Incorrect rendered theme: ${root.dataset.theme}`);
@@ -113,6 +122,10 @@ export function inspectPage(spec) {
     });
     return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
   }
+  function contrastRatio(front, back) {
+    const values = [front, back].map(luminance).sort((a, b) => b - a);
+    return (values[0] + 0.05) / (values[1] + 0.05);
+  }
   const style = getComputedStyle(root);
   const color = key => style.getPropertyValue('--' + key).trim();
   function rgb(value) {
@@ -126,8 +139,7 @@ export function inspectPage(spec) {
     ['accent', 'surface', 4.5], ['accent', 'canvas', 4.5], ['accent', 'wash', 4.5],
     ['on-button', 'button', 4.5], ['on-button', 'button-hover', 4.5], ['text', 'surface', 7],
   ]) {
-    const values = [front, back].map(key => luminance(rgb(color(key)))).sort((a, b) => b - a);
-    const ratio = (values[0] + 0.05) / (values[1] + 0.05);
+    const ratio = contrastRatio(rgb(color(front)), rgb(color(back)));
     check(`contrast ${front}/${back} ≥ ${min}`, ratio >= min,
       `ContrastRatio: ${front}/${back}=${ratio.toFixed(3)} < ${min}`);
   }

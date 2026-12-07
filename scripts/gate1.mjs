@@ -5,6 +5,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { inspectPage } from './gate1-geometry.mjs';
+import { gymArticles, gymPath, hardHtmlPaths, policyArticles } from './paths.mjs';
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
 const contentTypes = {
@@ -24,20 +25,30 @@ const server = createServer(async (req, res) => {
   }
 });
 
+const gymRoute = {
+  path: '/' + gymPath, required: ['.gym-hero', '.store-facts', '#pricing table', '.faq summary', '#policies a', '[data-copy]'],
+  grids: ['access', 'steps', 'levels', 'gallery', 'features'].map(name => `[data-grid="${name}"]`),
+  toolbars: ['.gym-hero .actions', '.entry-card .actions', '#policies .actions'],
+};
 const routes = [
   { path: '/', required: ['.studio-hero', '#applist-title', '[data-grid="apps"]'],
     grids: ['[data-grid="apps"]', '[data-grid="platform"]'], toolbars: ['.studio-hero .actions'] },
-  { path: '/amosgym/amosgym.html', required: ['.gym-hero', '.store-facts', '#pricing table', '.faq summary', '#policies a', '[data-copy]'],
-    grids: ['access', 'steps', 'levels', 'gallery', 'features'].map(name => `[data-grid="${name}"]`),
-    toolbars: ['.gym-hero .actions', '.entry-card .actions', '#policies .actions'] },
-  ...['member', 'action', 'privacy'].map(name => ({
-    path: `/amosgym-${name}deal.html`, required: ['article.prose', '.prose h1', '.prose ol'],
+  gymRoute,
+  ...gymArticles.map(({ file, cover }) => ({
+    path: `/amosgym/amosgym-${file}.html`,
+    required: ['article.prose', '.prose h1', '.prose p', ...(cover ? ['.prose > img'] : [])],
+  })),
+  ...policyArticles.map(({ file }) => ({
+    path: `/amosgym-${file}.html`, required: ['article.prose', '.prose h1', '.prose ol'],
   })),
   { path: '/amosconsole/', required: ['main', 'main h1', '.badge', 'main p'], passthrough: true },
-  ...['/amoscar/amoscar.html', '/amospoem.html', '/amoschat.html'].map(path => ({
-    path, required: ['.app-hero h1', '.app-feature', '.app-media img'], toolbars: ['.app-hero .actions'],
+  ...['/amoscar/amoscar.html', '/amostime/amostime.html', '/amospoem.html', '/amoschat.html',
+    '/amosreview.html', '/simple-amosvoice.html'].map(path => ({
+    path, required: ['.app-hero h1', '.app-feature', '.app-hero .app-media img'], toolbars: ['.app-hero .actions'],
   })),
 ];
+assert.deepEqual(routes.map(({ path }) => path.endsWith('/') ? path + 'index.html' : path).map(path => path.slice(1)).sort(),
+  [...hardHtmlPaths].sort(), 'Gate 1 must cover every public HTML page exactly once');
 
 function specification(route, width, theme) {
   return {
@@ -61,15 +72,28 @@ function withClipboard(action) {
   return result;
 }
 
-async function readCopiedValue(page, button) {
-  const expected = await button.getAttribute('data-copy');
-  await button.click();
-  await page.waitForFunction(value => {
-    const trigger = [...document.querySelectorAll('[data-copy]')].find(element => element.dataset.copy === value);
-    return trigger.closest('.entry-card').querySelector('.copy-status').textContent.length > 0;
-  }, expected);
-  const actual = await page.evaluate(() => navigator.clipboard.readText());
-  return report('clipboard ' + expected, expected === actual, ['Clipboard content differs']);
+const copyLabels = ['小程序名称「AK23运动馆」', 'App Store 下载链接'];
+
+async function checkCopy(page, index, { manual = false } = {}) {
+  const label = copyLabels[index];
+  const button = page.locator('[data-copy]').nth(index);
+  const card = button.locator('xpath=ancestor::article[contains(@class, "entry-card")]');
+  const status = card.locator('.copy-status');
+  const expectedCopy = index === 0 ? 'AK23运动馆' : await card.locator('a').getAttribute('href');
+  const copyLabel = await button.getAttribute('data-copy-label');
+  await button.click({ timeout: 3000 });
+  await status.waitFor({ state: 'visible', timeout: 3000 });
+  const feedback = await status.textContent();
+  const expectedFeedback = manual ? '可手动复制：' + expectedCopy : '已复制：' + label;
+  const statuses = await page.locator('.copy-status').allTextContents();
+  const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+  return [
+    report('clipboard ' + label, clipboard === (manual ? '' : expectedCopy), ['Clipboard content differs']),
+    report('copy feedback ' + label, feedback === expectedFeedback && copyLabel === label,
+      [`Expected ${expectedFeedback} with label ${label}, got ${feedback} with label ${copyLabel}`]),
+    report('copy card isolation ' + label, statuses.length === 2 && statuses[1 - index] === '',
+      [`Expected the peer status to be empty, got ${JSON.stringify(statuses)}`]),
+  ];
 }
 
 async function inspectControls(page, route, theme) {
@@ -95,9 +119,12 @@ async function inspectControls(page, route, theme) {
     await page.evaluate(() => localStorage.removeItem('amos-theme'));
     checks.push(report('manualTheme', actual.every(value => value === manual), [`Expected ${manual}, got ${actual}`]));
   }
-  if (route.path === '/amosgym/amosgym.html') {
+  if (route === gymRoute) {
     await withClipboard(async () => {
-      for (const button of await page.locator('[data-copy]').all()) checks.push(await readCopiedValue(page, button));
+      const count = await page.locator('[data-copy]').count();
+      checks.push(report('copy button count', count === copyLabels.length, [`Expected two copy buttons, got ${count}`]));
+      // The last click also exercises clearing the App Store card when switching back.
+      for (const index of [0, 1, 0]) checks.push(...await checkCopy(page, index));
     });
     const entry = page.locator('.faq details').first();
     await entry.locator('summary').click();
@@ -154,9 +181,8 @@ async function verifyGeometryMutations(browser, origin) {
   });
   try {
     const page = await context.newPage();
-    await page.goto(origin + '/amosgym/amosgym.html', { waitUntil: 'networkidle' });
-    const route = routes[1];
-    const spec = specification(route, 1024, 'light');
+    await page.goto(origin + gymRoute.path, { waitUntil: 'networkidle' });
+    const spec = specification(gymRoute, 1024, 'light');
     const baselineFailures = (await page.evaluate(inspectPage, spec)).filter(check => check.status !== 'passed');
     assert.deepEqual(baselineFailures, [], 'Mutation control fixture must pass');
     const mutations = [
@@ -177,19 +203,36 @@ async function verifyGeometryMutations(browser, origin) {
     assert(missing.some(check => check.status === 'not_run' && check.failures[0].includes('MissingRequiredTarget')));
     await page.setViewportSize({ width: 390, height: 900 });
     await page.addStyleTag({ content: '.theme-toggle { min-width: 0; min-height: 0; height: 28px; width: 28px; padding: 0 }' });
-    const small = await page.evaluate(inspectPage, specification(route, 390, 'light'));
+    const small = await page.evaluate(inspectPage, specification(gymRoute, 390, 'light'));
     assert(small.some(check => check.check === 'touchTargets' && check.status === 'failed'));
-    console.log('Gate 1 self-check: 8/8 browser mutations detected.');
+    await page.locator('[data-copy]').first().evaluate(button => {
+      button.dataset.copyLabel = '复制成功';
+    });
+    const ambiguous = await checkCopy(page, 0);
+    assert(ambiguous.some(check => check.check.startsWith('copy feedback ') && check.status === 'failed'));
+    await page.locator('[data-copy]').first().evaluate((button, label) => {
+      button.dataset.copyLabel = label;
+    }, copyLabels[0]);
+    console.log('Gate 1 self-check: 9/9 browser mutations detected.');
 
     await page.evaluate(async () => {
       await navigator.clipboard.writeText('');
       Object.defineProperty(navigator.clipboard, 'writeText', {
+        configurable: true,
         value: async () => { throw new Error('Clipboard API disabled for fallback check'); },
       });
     });
-    const fallback = await readCopiedValue(page, page.locator('[data-copy]').first());
-    assert.equal(fallback.status, 'passed', 'Clipboard fallback must write the expected value');
-    console.log('Gate 1 self-check: clipboard fallback verified.');
+    const fallback = await checkCopy(page, 0);
+    assert.deepEqual(fallback.filter(check => check.status !== 'passed'), [], 'Selection fallback must copy successfully');
+    await page.evaluate(async () => {
+      document.execCommand = () => false;
+      delete navigator.clipboard.writeText;
+      await navigator.clipboard.writeText('');
+      navigator.clipboard.writeText = async () => { throw new Error('Clipboard API disabled for manual fallback check'); };
+    });
+    const manual = await checkCopy(page, 1, { manual: true });
+    assert.deepEqual(manual.filter(check => check.status !== 'passed'), [], 'Manual fallback must expose the exact value');
+    console.log('Gate 1 self-check: selection and manual clipboard fallbacks verified.');
   } finally {
     await context.close();
   }

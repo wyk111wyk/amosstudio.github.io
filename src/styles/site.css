@@ -277,6 +277,7 @@
   .app-hero, .app-feature { display: grid; gap: 1rem; padding: clamp(1rem, 3vw, 2rem); }
   .app-hero-copy, .app-feature > div:first-child { display: grid; align-content: center; gap: .7rem; }
   .app-hero h1 { font-size: clamp(2rem, 4vw, 3.9rem); }
+  .app-introduction { display: grid; gap: .7rem; grid-column: 1 / -1; }
   .app-feature ul { padding-inline-start: 1.3rem; margin: 0; }
   .app-media { display: grid; gap: .75rem; align-items: start; align-content: center; }
   .app-media img { max-height: 29rem; object-fit: contain; justify-self: center; border-radius: .45rem; }
@@ -289,6 +290,7 @@
     .gym-hero figure { height: 100%; min-height: clamp(20rem, 29vw, 25rem); }
     .store-facts { grid-template-columns: minmax(0, 1fr) minmax(0, .68fr) minmax(0, 1.3fr); }
     .app-hero:has(> .app-media), .app-feature.with-media { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
+    .app-hero.app-hero-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .app-feature > .app-media-multiple { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .app-feature:not(.with-media) > .app-media-multiple { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
