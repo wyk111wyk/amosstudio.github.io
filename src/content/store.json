@@ -1,0 +1,50 @@
+{
+  "name": "AK23自助健身房",
+  "alternateName": "AK23运动馆",
+  "address": {
+    "region": "浙江省",
+    "city": "诸暨市",
+    "street": "暨阳街道滨江北路45-3号"
+  },
+  "opens": "07:00",
+  "closes": "22:00",
+  "contact": "在「AK23运动馆」微信小程序或 iOS App 内联系官方客服，也可扫描门店公示的企业微信二维码。",
+  "gallery": [
+    {
+      "file": "gym_2.webp",
+      "caption": "场馆跑道与训练区"
+    },
+    {
+      "file": "gym_4.webp",
+      "caption": "深蹲架"
+    },
+    {
+      "file": "gym_11.webp",
+      "caption": "固定配重器械"
+    },
+    {
+      "file": "gym_14.webp",
+      "caption": "椭圆机与有氧区"
+    },
+    {
+      "file": "gym_5.webp",
+      "caption": "杠铃举重台"
+    },
+    {
+      "file": "gym_1.webp",
+      "caption": "自由力量训练区"
+    },
+    {
+      "file": "gym_13.webp",
+      "caption": "训练器械"
+    },
+    {
+      "file": "gym_16.webp",
+      "caption": "肋木架"
+    },
+    {
+      "file": "gym_17.webp",
+      "caption": "拳击速度球"
+    }
+  ]
+}

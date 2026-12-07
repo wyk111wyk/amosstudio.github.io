@@ -1,0 +1,32 @@
+[
+  {
+    "level": "L1",
+    "name": "唤醒",
+    "description": "建立规律，熟悉基本动作。"
+  },
+  {
+    "level": "L2",
+    "name": "基础",
+    "description": "练稳动作，积累基础力量。"
+  },
+  {
+    "level": "L3",
+    "name": "中级",
+    "description": "安排训练量，跟踪训练表现。"
+  },
+  {
+    "level": "L4",
+    "name": "进阶",
+    "description": "细化训练计划，针对弱项练习。"
+  },
+  {
+    "level": "L5",
+    "name": "高阶",
+    "description": "系统安排训练，优化动作表现。"
+  },
+  {
+    "level": "L6",
+    "name": "卓越",
+    "description": "结合专项目标，持续评估与调整。"
+  }
+]
