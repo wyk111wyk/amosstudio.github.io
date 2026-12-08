@@ -127,7 +127,19 @@ async function checkCopy(page, index, { manual = false } = {}) {
 async function inspectAssessment(page) {
   const fill = (name, value) => page.locator(`input[name="${name}"]`).fill(String(value));
   const select = (name, value) => page.locator(`select[name="${name}"]`).selectOption(value);
+  const secondary = track => page.locator(`[name="secondary"][value="${track}"]`);
   const reportCard = page.locator('#assessment-report');
+  const submit = page.locator('#assessment-form button[type="submit"]');
+  const copyButton = page.locator('#assessment-copy');
+  const readSummary = () => withClipboard(async () => {
+    await copyButton.click({ timeout: 3000 });
+    const hud = page.locator('.site-hud');
+    await hud.waitFor({ state: 'visible', timeout: 3000 });
+    const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+    const feedback = await hud.locator('span').textContent();
+    await page.keyboard.press('Escape');
+    return { clipboard, feedback, closed: await hud.isHidden() };
+  });
   const requests = [];
   const storageKeys = () => page.evaluate(() => [Object.keys(localStorage).sort(), Object.keys(sessionStorage).sort()]);
   const storageBefore = await storageKeys();
@@ -142,15 +154,27 @@ async function inspectAssessment(page) {
   await fill('age', 35);
   await fill('height', 175);
   await fill('weight', 70);
+  await submit.click();
+  const baseline = await reportCard.innerText();
+  const baselineCopy = await readSummary();
+  const hasBaselineLabels = text => text.includes('6 维均未填写实测或自评')
+    && (text.match(/未评估（默认基准）/g) ?? []).length === 6 && !text.includes('符合各项晋级条件');
+  await page.locator('#assessment-retry').click();
+
   await fill('waist', 84);
   await select('primary', 'strength');
-  for (const track of ['physique', 'endurance', 'athletic']) {
-    await page.locator(`[name="secondary"][value="${track}"]`).check();
-  }
-  const reset = await page.locator('#assessment-track-note').textContent();
-  for (const track of ['physique', 'endurance', 'athletic']) {
-    await page.locator(`[name="secondary"][value="${track}"]`).uncheck();
-  }
+  await secondary('physique').check();
+  await secondary('endurance').check();
+  await secondary('athletic').evaluate(field => field.click());
+  const trackNote = await page.locator('#assessment-track-note').textContent();
+  const trackLimit = await secondary('athletic').isDisabled() && !await secondary('athletic').isChecked()
+    && await secondary('physique').isChecked() && await secondary('endurance').isChecked()
+    && await page.locator('[name="primary"]').inputValue() === 'strength'
+    && trackNote.includes('辅修顺序：形体塑形 → 心肺耐力')
+    && trackNote.includes('最多可选择 2 条辅修轨道') && !trackNote.includes('均衡健康');
+  await secondary('endurance').uncheck();
+  const trackUnlocked = await secondary('athletic').isEnabled();
+  await secondary('physique').uncheck();
   await fill('bench_press', 90);
   await fill('squat', 110);
   await fill('run_5km_min', 26);
@@ -158,33 +182,68 @@ async function inspectAssessment(page) {
   await fill('weekly_sessions', 4);
   await fill('consistent_weeks', 60);
   await fill('sleep_hours', 7);
-  await page.locator('#assessment-form button[type="submit"]').click();
+  await submit.click();
   const measurements = await page.locator('#assessment-measures').textContent();
   const level = await page.locator('#report-level').textContent();
   const score = await page.locator('#report-score').textContent();
   const bars = await page.locator('#report-bars meter').evaluateAll(meters => meters.map(meter => meter.value));
   const blockers = await page.locator('#report-blockers').textContent();
-  const [clipboard, feedback] = await withClipboard(async () => {
-    await page.locator('#assessment-copy').click();
-    const hud = page.locator('.site-hud');
-    await hud.waitFor({ state: 'visible' });
-    return [await page.evaluate(() => navigator.clipboard.readText()), await hud.locator('span').textContent()];
-  });
-  await page.keyboard.press('Escape');
-  const closed = await page.locator('.site-hud').isHidden();
+  const partial = await reportCard.innerText();
+  const { clipboard, feedback, closed } = await readSummary();
+
+  await select('primary', 'vitality');
+  await fill('age', 32);
+  await fill('height', 180);
+  await fill('weight', 80);
+  await fill('fat', 18);
+  await fill('bench_press', '');
+  await fill('squat', '');
+  await select('d2_manual', '4');
+  await select('d3_manual', '4');
+  await select('d4_manual', '');
+  await fill('pullups', 4);
+  await select('movement_squat', '4');
+  await fill('weekly_sessions', 3);
+  await fill('consistent_weeks', 24);
+  await fill('sleep_hours', 8);
+  await submit.click();
+  const beforeEdit = await reportCard.innerText();
+  await select('d3_manual', '1');
+  const afterEdit = await reportCard.innerText();
+  const updatedD3 = await page.locator('#report-bars meter').nth(2).evaluate(meter => meter.value);
+  const editedCopy = await readSummary();
+
+  await fill('fat', 61);
+  const invalidBlocked = await reportCard.isHidden() && await copyButton.isDisabled()
+    && await page.locator('#assessment-invalid').isVisible();
+  await fill('fat', 18);
+  const validRestored = await reportCard.isVisible() && await copyButton.isEnabled()
+    && await page.locator('#assessment-invalid').isHidden()
+    && await page.locator('#report-score').textContent() === '3.56 / 6.00';
   await page.locator('#assessment-retry').click();
   page.off('request', onRequest);
   const storageAfter = await storageKeys();
   return [
-    report('assessment age and track selection', teen && senior && reset.includes('均衡健康'), [reset]),
+    report('assessment age and track selection', teen && senior && trackLimit && trackUnlocked, [trackNote]),
+    report('assessment with no dimensions assessed', hasBaselineLabels(baseline) && hasBaselineLabels(baselineCopy.clipboard),
+      [baseline, baselineCopy.clipboard]),
     report('assessment deterministic scores and cap', initiallyHidden && measurements.includes('0.480')
       && level === 'L2 基础' && score === '4.36 / 6.00'
-      && bars.join() === '5,5.58,2.6,3,2.5,4.98' && blockers.includes('D5 低于 2.8'),
+      && bars.join() === '5,5.58,2.6,3,2.5,4.98' && blockers.includes('D5 低于 2.8')
+      && partial.includes('D5 动作质量与活动度 · 未评估（默认基准）'),
     [`${level} ${score} ${bars} ${blockers}`]),
     report('assessment clipboard and HUD', clipboard.includes('L2 基础 · 综合加权分 4.36 / 6.00')
+      && clipboard.includes('D5 动作质量与活动度 · 未评估（默认基准）')
       && feedback === '已复制：评估摘要' && closed, [feedback]),
+    report('assessment live report and clipboard after D3 edit', beforeEdit.includes('L4 进阶') && beforeEdit.includes('4.11 / 6.00')
+      && afterEdit.includes('L3 中级') && afterEdit.includes('3.56 / 6.00') && updatedD3 === 1
+      && editedCopy.clipboard.includes('L3 中级 · 综合加权分 3.56 / 6.00')
+      && editedCopy.clipboard.includes('D3 心肺适能 1.00')
+      && [afterEdit, editedCopy.clipboard].every(text => !/L4|4\.11/.test(text)), [afterEdit, editedCopy.clipboard]),
+    report('assessment blocks stale copy while invalid and restores on correction', invalidBlocked && validRestored,
+      ['Invalid input must hide the report and disable copy until corrected']),
     report('assessment recalculation', await reportCard.isHidden()
-      && await page.locator('[name="age"]').inputValue() === '35', ['Report or input state incorrect']),
+      && await page.locator('[name="age"]').inputValue() === '32', ['Report or input state incorrect']),
     report('assessment local-only interaction', requests.length === 0
       && JSON.stringify(storageBefore) === JSON.stringify(storageAfter), [
       `Requests: ${requests.join(', ')} · storage: ${JSON.stringify(storageAfter)}`,

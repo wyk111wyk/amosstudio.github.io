@@ -81,8 +81,7 @@
           "icon": "AmosScoreboard.webp",
           "text": [
             "实时查看NBA赛程和比分"
-          ],
-          "path": "amostime/amostime.html"
+          ]
         },
         {
           "name": "Amos背单词",

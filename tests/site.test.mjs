@@ -158,7 +158,7 @@ test('homepage app names, order, icons, descriptions and hard links match the cu
     ['Amos助理', 'AmosChat.webp', ['用结构化输入和自定义助理整理需求'], ['./amoschat.html']],
     ['Amos查海拔', 'AmosElevation.webp', ['查询地图上任意点的海拔'], []],
     ['Amos评论集', 'icon_AmosReviews.webp', ['小组件查看AppStore的用户评论'], ['./amosreview.html']],
-    ['Amos记分板', 'AmosScoreboard.webp', ['实时查看NBA赛程和比分'], ['./amostime/amostime.html']],
+    ['Amos记分板', 'AmosScoreboard.webp', ['实时查看NBA赛程和比分'], []],
     ['Amos背单词', 'AmosMemory_light.webp', ['按掌握情况复习单词'], []],
     ['Amos时间志2', 'AmosTime2.webp', ['探索下一代时间记录与回顾体验'], []],
     ['Amos小组件', 'AmosShortcut.webp', ['小组件查看运动相关图表'], []],
@@ -187,6 +187,9 @@ test('assessment code loads only on the self-assessment page and promotional pag
     if (!path.endsWith('deal.html')) assert.doesNotMatch(body, /美团|trainbook\.amosstudio\.com\.cn/, path);
   }
   assert.match(html[assessmentPath], /纯浏览器本地计算，不上传或保存任何个人身体数据/);
+  for (const page of [html[assessmentPath], html['amosgym/amosgym.html']]) {
+    assert.match(page, /《小白健身指南》（封面印制为初版书名《小白训练指南》）/);
+  }
   assert.equal([...html['amospoem.html'].matchAll(/class="card app-feature split-feature/g)].length, 9);
   assert.match(html['amoschat.html'], /gallery-showcase/);
   assert.match(html['simple-amosvoice.html'], /gallery-showcase/);
@@ -201,6 +204,8 @@ test('assessment fixtures match the trainer engine for age bands, optional metri
   assert.equal(adult.measures.whtr, .48);
   assert.equal(adult.weighted, 4.36);
   assert.equal(adult.level, 2);
+  assert.equal(adult.assessedCount, 5);
+  assert.equal(adult.dimsMeta.D5.assessed, false);
   assert(adult.blockers.some(text => text.startsWith('D5 低于 2.8')));
 
   const senior = assess({ age: 67, sex: 'female', height: 160, weight: 55, fat: 26,
@@ -223,6 +228,19 @@ test('assessment fixtures match the trainer engine for age bands, optional metri
   assert.deepEqual(reset.plan.active, ['vitality']);
   assert.equal(reset.plan.weights[0], .1);
   assert.equal(reset.weighted, 2.03);
+  assert.equal(reset.assessedCount, 0);
+});
+
+test('assessment marks explicit movement and habit inputs and ignores non-finite metrics', () => {
+  const profile = { age: 30, sex: 'male', height: 178, weight: 74 };
+  const baseline = assess(profile);
+  assert.deepEqual(assess({ ...profile, metrics: {
+    bench_press: NaN, cooper_12min_m: Infinity, d5_movement_quality: NaN, sleep_hours: NaN,
+  } }), baseline);
+  const partial = assess({ ...profile, metrics: { d5_movement_quality: 2.5, weekly_sessions: 0 } });
+  assert.equal(partial.assessedCount, 2);
+  assert.equal(partial.dimsMeta.D5.assessed, true);
+  assert.equal(partial.dimsMeta.D6.assessed, true);
 });
 
 test('reissued AK23 policy and article terms appear in server-rendered HTML', () => {

@@ -119,22 +119,24 @@ export function assessmentPage() {
         <div class="actions" data-toolbar>
           <button class="button button-primary" type="submit" data-primary disabled>生成评估报告</button>
         </div>
+        <p id="assessment-invalid" role="status" hidden>请检查输入。修正后将自动更新评估报告。</p>
         <noscript><p>开启浏览器 JavaScript 后即可在本地计算。</p></noscript>
       </section>
     </form>
     <section class="card assessment-step numeric" id="assessment-report" aria-labelledby="report-title" data-full-row hidden>
       <h2 id="report-title" tabindex="-1">评估报告</h2>
+      <p id="report-baseline" hidden><strong>6 维均未填写实测或自评，当前仅为起始基线估算。请补充训练或运动记录后复测。</strong></p>
       <div class="assessment-result"><strong id="report-level"></strong><p>综合加权分 <strong id="report-score"></strong></p></div>
       <p id="report-context" class="muted"></p>
       <div id="report-bars"></div>
-      <h3>分级短板与下一步</h3>
+      <h3 id="report-blockers-title">分级短板与下一步</h3>
       <ul id="report-blockers"></ul>
-      <h3>推荐阅读《小白健身指南》</h3>
+      <h3>推荐阅读《小白健身指南》（封面印制为初版书名《小白训练指南》）</h3>
       <p id="report-reading"></p>
       <p>打开「AK23运动馆」微信小程序或 iOS App，成为会员后免费解锁完整指南，并可查看自己的训练记录。</p>
       <div class="actions" data-toolbar>
         <button type="button" class="button" id="assessment-retry">重新测算</button>
-        <button type="button" class="button button-primary" id="assessment-copy" data-primary>复制评估摘要</button>
+        <button type="button" class="button button-primary" id="assessment-copy" data-primary disabled>复制评估摘要</button>
         <a class="button" href="./amosgym.html#access">查看小程序与 App</a>
       </div>
       <textarea id="assessment-manual-copy" class="numeric" aria-label="评估摘要，可手动复制" readonly hidden></textarea>

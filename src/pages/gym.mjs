@@ -131,7 +131,7 @@ export function gymPage({ store, levels, faq, download }) {
       </article>
       <article class="card split-feature science-book" data-full-row>
         <div>
-          <h3>《小白健身指南》</h3>
+          <h3>《小白健身指南》（封面印制为初版书名《小白训练指南》）</h3>
           <p>AK23 官方训练手册，从零开始，练到能自己安排训练。</p>
           <ol>
             <li>开始之前，了解学习路径和常见疑问</li>

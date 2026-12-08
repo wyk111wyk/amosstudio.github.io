@@ -53,7 +53,7 @@ const lifts = {
   deadlift: [.85, 1.25, 1.45, 1.65, 2.05],
 };
 
-const clamp = (value, low = 1, high = 6) => Math.max(low, Math.min(high, value));
+const clamp = (value, low = 1, high = 6) => Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : low;
 const sum = values => values.reduce((total, value) => total + value, 0);
 
 function round(value, digits = 2) {
@@ -70,7 +70,7 @@ function round(value, digits = 2) {
 const average = (values, fallback) => values.length ? round(sum(values) / values.length) : fallback;
 
 function score(value, anchors) {
-  if (value <= 0) return 1;
+  if (!Number.isFinite(value) || value <= 0) return 1;
   if (value < anchors[0]) return clamp(1 + value / anchors[0], 1, 1.99);
   for (let i = 1; i < anchors.length; i++) {
     if (value <= anchors[i]) return round(i + 1 + (value - anchors[i - 1]) / (anchors[i] - anchors[i - 1]));
@@ -223,7 +223,9 @@ function gatekeepers(weighted, scores, plan) {
 }
 
 export function assess(profile) {
-  const { age, sex, fat, primary = 'vitality', secondary = [], metrics: m = {} } = profile;
+  const { age, sex, primary = 'vitality', secondary = [], metrics = {} } = profile;
+  const fat = Number.isFinite(profile.fat) ? profile.fat : null;
+  const m = Object.fromEntries(Object.entries(metrics).filter(([, value]) => Number.isFinite(value)));
   const [, ageLabel, multiplier, friendBand, floor] = ageBands.find(([limit]) => age < limit);
   const female = sex === 'female';
   const measures = bodyMeasures(profile);
@@ -236,6 +238,17 @@ export function assess(profile) {
     m.d5_movement_quality ?? 2.5,
     habitScore(m),
   ];
+  const hasMetric = (...keys) => keys.some(key => m[key] != null);
+  const assessed = [
+    measures.whtr != null || (age >= 18 && fat != null),
+    hasMetric(...Object.keys(lifts), 'd2_manual') || (age >= 60 && hasMetric('grip_kg', 'chair_stand_5x_sec')),
+    hasMetric('d3_manual', 'cooper_12min_m', 'continuous_cardio_min') || m.run_5km_min > 0,
+    hasMetric('d4_manual', 'pullups', 'single_leg_balance_sec', 'chair_stand_30s_reps', 'standing_long_jump_cm'),
+    hasMetric('d5_movement_quality'),
+    hasMetric('d6_manual', 'weekly_sessions', 'consistent_weeks', 'sleep_hours'),
+  ];
+  const dimsMeta = Object.fromEntries(assessed.map((value, i) => ['D' + (i + 1), { assessed: value }]));
+  const assessedCount = assessed.filter(Boolean).length;
   const weighted = round(sum(scores.map((value, i) => value * plan.weights[i])));
-  return { scores, weighted, plan, measures, ageLabel, ...gatekeepers(weighted, scores, plan) };
+  return { scores, weighted, plan, measures, ageLabel, dimsMeta, assessedCount, ...gatekeepers(weighted, scores, plan) };
 }
