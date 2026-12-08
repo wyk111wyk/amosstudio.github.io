@@ -67,8 +67,10 @@ function syncForm() {
   get('assessment-body-note').textContent = values.join(' · ') || '自动使用上方腰围、身高与体脂记录。';
   const plan = trackPlan(profile.primary, profile.secondary, [0, 0, 0, 0, .14, .14]);
   const trackNote = plan.active.length > 1 ? '辅修顺序：' + plan.active.slice(1).map(track => tracks[track]).join(' → ') + '。' : '';
-  get('assessment-track-note').textContent = trackNote + plan.budgetLabel + '。' + plan.strategy +
-    (atTrackLimit ? '最多可选择 2 条辅修轨道。' : '');
+  const limitNote = atTrackLimit
+    ? '已选满 2 条辅修上限；取消任一已选项后可改选其他轨道'
+    : '最多可选择 2 条辅修轨道';
+  get('assessment-track-note').textContent = limitNote + '\n' + trackNote + plan.budgetLabel + '。' + plan.strategy;
 }
 
 function clearCopy() {

@@ -383,7 +383,16 @@
   .track-primary { max-width: 17rem; }
   .track-options { display: flex; flex-wrap: wrap; gap: .25rem .65rem; }
   .track-options label { display: flex; align-items: center; gap: .25rem; min-height: 2.25rem; }
+  .track-options label:has(> input:disabled) {
+    border-radius: .25rem;
+    outline: 1px dashed var(--muted);
+    outline-offset: .125rem;
+    opacity: .48;
+    cursor: not-allowed;
+  }
   .track-options input { width: 1rem; height: 1rem; accent-color: var(--accent); }
+  .track-options input:disabled { cursor: inherit; }
+  #assessment-track-note { white-space: pre-line; }
   .dimension-card { margin: 0; padding: 1rem; }
   .dimension-card legend { padding-inline: .3rem; font-weight: 700; }
   .dimension-card > p { margin-bottom: .7rem; }

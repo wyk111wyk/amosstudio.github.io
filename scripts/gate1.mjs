@@ -166,14 +166,22 @@ async function inspectAssessment(page) {
   await secondary('physique').check();
   await secondary('endurance').check();
   await secondary('athletic').evaluate(field => field.click());
-  const trackNote = await page.locator('#assessment-track-note').textContent();
+  const trackNote = page.locator('#assessment-track-note');
+  const lockedNote = await trackNote.innerText();
+  const trackOptionStyle = () => secondary('athletic').evaluate(field => {
+    const { cursor, opacity, outlineStyle } = getComputedStyle(field.closest('label'));
+    return { cursor, opacity, outlineStyle };
+  });
+  const lockedStyle = await trackOptionStyle();
   const trackLimit = await secondary('athletic').isDisabled() && !await secondary('athletic').isChecked()
-    && await secondary('physique').isChecked() && await secondary('endurance').isChecked()
+    && await secondary('physique').isEnabled() && await secondary('physique').isChecked()
+    && await secondary('endurance').isEnabled() && await secondary('endurance').isChecked()
     && await page.locator('[name="primary"]').inputValue() === 'strength'
-    && trackNote.includes('辅修顺序：形体塑形 → 心肺耐力')
-    && trackNote.includes('最多可选择 2 条辅修轨道') && !trackNote.includes('均衡健康');
+    && lockedNote.includes('辅修顺序：形体塑形 → 心肺耐力') && !lockedNote.includes('均衡健康');
   await secondary('endurance').uncheck();
   const trackUnlocked = await secondary('athletic').isEnabled();
+  const unlockedNote = await trackNote.innerText();
+  const unlockedStyle = await trackOptionStyle();
   await secondary('physique').uncheck();
   await fill('bench_press', 90);
   await fill('squat', 110);
@@ -224,7 +232,13 @@ async function inspectAssessment(page) {
   page.off('request', onRequest);
   const storageAfter = await storageKeys();
   return [
-    report('assessment age and track selection', teen && senior && trackLimit && trackUnlocked, [trackNote]),
+    report('assessment age and track selection', teen && senior && trackLimit && trackUnlocked, [lockedNote]),
+    report('assessment track limit note and disabled label',
+      lockedNote.split('\n')[0] === '已选满 2 条辅修上限；取消任一已选项后可改选其他轨道'
+      && lockedStyle.cursor === 'not-allowed' && lockedStyle.outlineStyle === 'dashed' && Number(lockedStyle.opacity) <= .5
+      && unlockedNote.split('\n')[0] === '最多可选择 2 条辅修轨道'
+      && unlockedStyle.cursor !== 'not-allowed' && unlockedStyle.outlineStyle === 'none' && unlockedStyle.opacity === '1',
+    [lockedNote, unlockedNote, JSON.stringify({ lockedStyle, unlockedStyle })]),
     report('assessment with no dimensions assessed', hasBaselineLabels(baseline) && hasBaselineLabels(baselineCopy.clipboard),
       [baseline, baselineCopy.clipboard]),
     report('assessment deterministic scores and cap', initiallyHidden && measurements.includes('0.480')
