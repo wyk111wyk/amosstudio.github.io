@@ -25,7 +25,7 @@ export function homePage(groups) {
       <div class="studio-hero-content">
         <p class="eyebrow">Amos Studio</p>
         <h1>用 App 解决<br>生活中的<span>小问题</span></h1>
-        <p class="lead">从时间管理到车辆操控，把重复的事情做得更便捷，让手中的设备更智能一些。</p>
+        <p class="lead">为 Apple 设备制作时间管理、阅读和日常工具，也在诸暨经营一家自助健身房。</p>
         <div class="actions" data-toolbar>
           <a class="button button-primary" href="#applist-title" data-primary>查看所有应用</a>
           <a class="button" href="${blogUrl}">Blog 日志</a>
@@ -35,6 +35,21 @@ export function homePage(groups) {
         ${image('./', 'Banner-big.webp', '', { eager: true })}
       </div>
     </section>
+    <section aria-label="探索 Amos Studio" class="grid" data-grid="studio-focus">
+      <article class="card studio-note">
+        <h2>AK23 自助健身房</h2>
+        <p>认识诸暨的自助训练空间，了解入馆方式与科学训练。</p>
+        <div class="actions">
+          <a class="button" href="./amosgym/amosgym.html">认识 AK23</a>
+          <a class="button" href="./amosgym/amosgym-assessment.html">开始 L1–L6 自测</a>
+        </div>
+      </article>
+      <article class="card studio-note">
+        <h2>Apple 原生软件作品</h2>
+        <p>从时间记录到诗词阅读，探索为日常使用设计的工具。</p>
+        <div class="actions"><a class="button" href="#applist-title">浏览应用</a></div>
+      </article>
+    </section>
     <section class="page-stack" aria-labelledby="applist-title">
       <h2 id="applist-title" class="section-title">应用一览</h2>
       ${groups.map((group, index) => `<section class="app-group" aria-labelledby="app-group-${index}">
@@ -42,8 +57,13 @@ export function homePage(groups) {
           <h3 id="app-group-${index}">${escapeHtml(group.name)}</h3>
           <p class="muted">${escapeHtml(group.description)}</p>
         </div>
-        <div class="grid grid-four" data-grid="apps">${group.apps.map(appCard).join('')}</div>
+        <div class="grid${group.apps.length !== 2 ? ' grid-three' : ''}" data-grid="apps">${group.apps.map(appCard).join('')}</div>
       </section>`).join('')}
+    </section>
+    <section class="card studio-note" data-full-row>
+      <h2>工作室博客</h2>
+      <p>阅读应用开发记录、产品故事和工作室近况。</p>
+      <div class="actions"><a class="button" href="${blogUrl}">阅读博客</a></div>
     </section>
     <section>
       <div class="section-header">

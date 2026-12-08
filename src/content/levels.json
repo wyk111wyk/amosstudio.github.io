@@ -2,31 +2,37 @@
   {
     "level": "L1",
     "name": "唤醒",
-    "description": "建立规律，熟悉基本动作。"
+    "description": "建立规律，熟悉基本动作。",
+    "task": "从能坚持的短训练开始。"
   },
   {
     "level": "L2",
     "name": "基础",
-    "description": "练稳动作，积累基础力量。"
+    "description": "练稳动作，积累基础力量。",
+    "task": "用重复练习把轨迹和幅度练稳。"
   },
   {
     "level": "L3",
     "name": "中级",
-    "description": "安排训练量，跟踪训练表现。"
+    "description": "安排训练量，跟踪训练表现。",
+    "task": "记录训练量、频次和恢复。"
   },
   {
     "level": "L4",
     "name": "进阶",
-    "description": "细化训练计划，针对弱项练习。"
+    "description": "细化训练计划，针对弱项练习。",
+    "task": "按阶段安排训练，针对短板调整负荷。"
   },
   {
     "level": "L5",
     "name": "高阶",
-    "description": "系统安排训练，优化动作表现。"
+    "description": "系统安排训练，优化动作表现。",
+    "task": "均衡保持力量、心肺、平衡与动作质量。"
   },
   {
     "level": "L6",
     "name": "卓越",
-    "description": "结合专项目标，持续评估与调整。"
+    "description": "结合专项目标，持续评估与调整。",
+    "task": "围绕专项周期反复测量与微调。"
   }
 ]

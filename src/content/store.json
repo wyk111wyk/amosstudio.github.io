@@ -12,39 +12,48 @@
   "gallery": [
     {
       "file": "gym_2.webp",
-      "caption": "场馆跑道与训练区"
+      "caption": "场馆跑道与训练区",
+      "zone": "综合训练区"
     },
     {
       "file": "gym_4.webp",
-      "caption": "深蹲架"
+      "caption": "深蹲架",
+      "zone": "自由力量区"
     },
     {
       "file": "gym_11.webp",
-      "caption": "固定配重器械"
+      "caption": "固定配重器械",
+      "zone": "固定器械区"
     },
     {
       "file": "gym_14.webp",
-      "caption": "椭圆机与有氧区"
+      "caption": "椭圆机与有氧区",
+      "zone": "有氧与拳击区"
     },
     {
       "file": "gym_5.webp",
-      "caption": "杠铃举重台"
+      "caption": "杠铃举重台",
+      "zone": "自由力量区"
     },
     {
       "file": "gym_1.webp",
-      "caption": "自由力量训练区"
+      "caption": "自由力量训练区",
+      "zone": "自由力量区"
     },
     {
       "file": "gym_13.webp",
-      "caption": "训练器械"
+      "caption": "训练器械",
+      "zone": "固定器械区"
     },
     {
       "file": "gym_16.webp",
-      "caption": "肋木架"
+      "caption": "肋木架",
+      "zone": "功能训练区"
     },
     {
       "file": "gym_17.webp",
-      "caption": "拳击速度球"
+      "caption": "拳击速度球",
+      "zone": "有氧与拳击区"
     }
   ]
 }

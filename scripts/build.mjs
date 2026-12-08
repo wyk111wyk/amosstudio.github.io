@@ -6,18 +6,19 @@ import { marked } from 'marked';
 import { baseLayout, canonicalFor } from '../src/layouts/base.mjs';
 import { escapeHtml, siteUrl } from '../src/components/html.mjs';
 import { appPage } from '../src/pages/app.mjs';
+import { assessmentPage } from '../src/pages/assessment.mjs';
 import { articlePage } from '../src/pages/article.mjs';
 import { gymPage, gymSchema, storeAddress, storeHours } from '../src/pages/gym.mjs';
 import { homePage } from '../src/pages/home.mjs';
-import { gymArticles, gymPath, hardPaths, policyArticles, staticHardPaths } from './paths.mjs';
+import { assessmentPath, gymArticles, gymPath, hardPaths, policyArticles, staticHardPaths } from './paths.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = join(root, 'dist');
 const staticDir = join(root, 'static');
 const contentDir = join(root, 'src', 'content');
 const readJson = async name => JSON.parse(await readFile(join(contentDir, name + '.json'), 'utf8'));
-const [apps, store, pricing, levels, faq] = await Promise.all(
-  ['apps', 'store', 'pricing', 'levels', 'faq'].map(readJson),
+const [apps, store, levels, faq] = await Promise.all(
+  ['apps', 'store', 'levels', 'faq'].map(readJson),
 );
 const gymApp = apps.groups.flatMap(group => group.apps).find(app => app.path === gymPath);
 assert(gymApp?.download, 'AK23 App Store link is required');
@@ -26,7 +27,8 @@ await rm(dist, { recursive: true, force: true });
 await cp(staticDir, dist, { recursive: true, filter: source => !source.endsWith('/.DS_Store') });
 await cp(join(root, 'src/styles/site.css'), join(dist, 'css/site.css'));
 await mkdir(join(dist, 'js'), { recursive: true });
-await cp(join(root, 'src/site.mjs'), join(dist, 'js/site.mjs'));
+await Promise.all(['site.mjs', 'assessment.mjs', 'assessment-engine.mjs']
+  .map(file => cp(join(root, 'src', file), join(dist, 'js', file))));
 
 const sitemapPaths = new Set(['amosconsole/index.html']);
 async function emitPage(options) {
@@ -40,16 +42,23 @@ async function emitPage(options) {
 await emitPage({
   path: 'index.html',
   title: 'Amos系列应用介绍 · Amos Studio',
-  description: 'Amos Studio 的应用与作品，包括 Amos特电车、AK23运动馆、Amos时间志、Amos诗词和 Amos助理。',
+  description: '探索 Amos Studio 的 Apple 原生应用与 AK23 自助健身房，包括 Amos时间志、Amos诗词和 Amos助理。',
   body: homePage(apps.groups),
 });
 await emitPage({
   path: gymPath,
   title: store.name + '（' + store.alternateName + '）',
-  description: `${store.name}位于${storeAddress(store)}，${storeHours(store)}自助营业。查看参考价目、美团与抖音团购核销和首次入场方式。`,
-  body: gymPage({ store, pricing, levels, faq, download: gymApp.download }),
+  description: `${store.name}位于${storeAddress(store)}，${storeHours(store)}自助营业。了解门店设施、抖音团购访客入馆指引及 L1–L6 科学训练自测。`,
+  body: gymPage({ store, levels, faq, download: gymApp.download }),
   structuredData: gymSchema(store),
   className: 'gym-page',
+});
+await emitPage({
+  path: assessmentPath,
+  title: 'L1–L6 科学训练自测',
+  description: 'AK23 六维训练评估，按年龄、性别与训练目标计算 L1–L6 分级。身体数据全程在浏览器内处理。',
+  body: assessmentPage(),
+  script: 'assessment.mjs',
 });
 
 for (const app of apps.details) {
@@ -58,7 +67,7 @@ for (const app of apps.details) {
     path: app.path,
     title: app.name,
     description: app.description,
-    body: appPage(app, prefix),
+    body: appPage(app, prefix, apps.details.filter(other => other.path !== app.path)),
   });
 }
 

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { siteUrl } from '../src/components/html.mjs';
-import { hardHtmlPaths, hardPaths, staticHardPaths } from '../scripts/paths.mjs';
+import { assessmentPath, hardHtmlPaths, hardPaths, staticHardPaths } from '../scripts/paths.mjs';
+import { assess } from '../src/assessment-engine.mjs';
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
 const staticDir = fileURLToPath(new URL('../static', import.meta.url));
@@ -111,6 +112,14 @@ test('sitemap includes every canonical page and robots advertises it', async () 
   assert(robots.includes('Sitemap: ' + siteUrl + '/sitemap.xml'));
 });
 
+test('retired vehicle page is absent from all published HTML and the sitemap', async () => {
+  await assert.rejects(stat(join(dist, 'amoscar')), { code: 'ENOENT' });
+  const files = await readdir(dist, { recursive: true });
+  for (const path of files.filter(path => path.endsWith('.html') || path === 'sitemap.xml')) {
+    assert.doesNotMatch(await readFile(join(dist, path), 'utf8'), /amoscar|Amos特电车/i, path);
+  }
+});
+
 test('AK23 has a valid ExerciseGym JSON-LD and nine complete FAQ answers', async () => {
   const path = 'amosgym/amosgym.html';
   const body = html[path];
@@ -132,24 +141,26 @@ test('AK23 has a valid ExerciseGym JSON-LD and nine complete FAQ answers', async
   const answers = [...body.matchAll(/<details class="card">\s*<summary>([^<]+)<\/summary>\s*<p>([^<]+)<\/p>/g)];
   assert.equal(answers.length, 9);
   assert.doesNotMatch(body, /{{\w+}}/);
-  for (const marker of ['¥29', '¥249', '¥449', '¥549', '¥749', '¥999', 'L1', 'L6', 'id6443551105', '路边免费划线停车位']) {
+  for (const marker of ['按次卡、按时段卡', 'L1', 'L6', 'id6443551105', '路边免费划线停车位',
+    '抖音团购', 'trainbook-cover.webp', 'ak23-logo-black.webp', 'ak23-logo-white.webp']) {
     assert(body.includes(marker), marker);
   }
+  assert.doesNotMatch(body, /id="pricing"|¥\d|class="copy-status"/);
+  assert.match(body, /<details class="card store-card" data-full-row>/);
 });
 
-test('homepage app names, order, icons, descriptions and hard links match the original list', () => {
+test('homepage app names, order, icons, descriptions and hard links match the current list', () => {
   const original = [
-    ['Amos特电车', 'AmosTesla.webp', ['用现代的方式查看车辆信息'], ['./amoscar/amoscar.html', 'https://apps.apple.com/us/app/amoscar-for-tesla/id1548183212']],
     ['AK23运动馆', 'AmosGym.webp', ['自助专业级运动馆'], ['./amosgym/amosgym.html', 'https://apps.apple.com/us/app/ak23%E8%BF%90%E5%8A%A8%E9%A6%86/id6443551105']],
     ['Amos时间志', 'icon_AmosTime.webp', ['时间管理者的全能工具箱', '二代正在制作中'], ['./amostime/amostime.html']],
     ['Amos诗词', 'AmosPoem.webp', ['现代化的诗词阅读体验'], ['./amospoem.html', 'https://apps.apple.com/us/app/amos%E8%AF%97%E6%AD%8C/id6743143437']],
-    ['Amos朗读者', 'AmosVoice.webp', ['神经网络驱动的文字转语音', '即将上线'], ['./simple-amosvoice.html']],
-    ['Amos助理', 'AmosChat.webp', ['让人工智能从概念到实用', '即将上线'], []],
+    ['Amos朗读者', 'AmosVoice.webp', ['将文字和文档转成自然语音'], ['./simple-amosvoice.html']],
+    ['Amos助理', 'AmosChat.webp', ['用结构化输入和自定义助理整理需求'], ['./amoschat.html']],
     ['Amos查海拔', 'AmosElevation.webp', ['查询地图上任意点的海拔'], []],
     ['Amos评论集', 'icon_AmosReviews.webp', ['小组件查看AppStore的用户评论'], ['./amosreview.html']],
     ['Amos记分板', 'AmosScoreboard.webp', ['实时查看NBA赛程和比分'], ['./amostime/amostime.html']],
-    ['Amos背单词', 'AmosMemory_light.webp', ['真正的掌握每一个单词'], []],
-    ['Amos时间志2', 'AmosTime2.webp', ['最好用的时间管理应用正在进化'], []],
+    ['Amos背单词', 'AmosMemory_light.webp', ['按掌握情况复习单词'], []],
+    ['Amos时间志2', 'AmosTime2.webp', ['探索下一代时间记录与回顾体验'], []],
     ['Amos小组件', 'AmosShortcut.webp', ['小组件查看运动相关图表'], []],
   ];
   const home = html['index.html'];
@@ -164,6 +175,54 @@ test('homepage app names, order, icons, descriptions and hard links match the or
     ['已上线应用', '测试中应用', '实验性应用']);
   assert(home.includes('./index.html#amos-elevation'));
   assert(home.includes('./img/TestFlight.webp'));
+});
+
+test('assessment code loads only on the self-assessment page and promotional pages use the common HUD', () => {
+  for (const [path, body] of Object.entries(html)) {
+    if (path !== 'amosconsole/index.html') {
+      assert.equal([...body.matchAll(/class="site-hud"/g)].length, 1, path);
+    }
+    const assessed = /src="[^"]*\/js\/assessment\.mjs"/.test(body);
+    assert.equal(assessed, path === assessmentPath, path);
+    if (!path.endsWith('deal.html')) assert.doesNotMatch(body, /美团|trainbook\.amosstudio\.com\.cn/, path);
+  }
+  assert.match(html[assessmentPath], /纯浏览器本地计算，不上传或保存任何个人身体数据/);
+  assert.equal([...html['amospoem.html'].matchAll(/class="card app-feature split-feature/g)].length, 9);
+  assert.match(html['amoschat.html'], /gallery-showcase/);
+  assert.match(html['simple-amosvoice.html'], /gallery-showcase/);
+  assert.match(html['amostime/amostime.html'], /<details class="card">\s*<summary>适合什么样的用户？/);
+});
+
+test('assessment fixtures match the trainer engine for age bands, optional metrics, caps and weight reset', () => {
+  const adult = assess({ age: 35, sex: 'male', height: 175, weight: 70, waist: 84, primary: 'strength',
+    metrics: { bench_press: 90, squat: 110, run_5km_min: 26, d4_manual: 3,
+      weekly_sessions: 4, consistent_weeks: 60, sleep_hours: 7 } });
+  assert.deepEqual(adult.scores, [5, 5.58, 2.6, 3, 2.5, 4.98]);
+  assert.equal(adult.measures.whtr, .48);
+  assert.equal(adult.weighted, 4.36);
+  assert.equal(adult.level, 2);
+  assert(adult.blockers.some(text => text.startsWith('D5 低于 2.8')));
+
+  const senior = assess({ age: 67, sex: 'female', height: 160, weight: 55, fat: 26,
+    primary: 'endurance', secondary: ['strength'],
+    metrics: { grip_kg: 20, chair_stand_5x_sec: 10, cooper_12min_m: 1500,
+      single_leg_balance_sec: 27, d5_movement_quality: 3.25, weekly_sessions: 3, consistent_weeks: 40, sleep_hours: 5.5 } });
+  assert.deepEqual(senior.scores, [3, 4, 4.56, 4.62, 3.25, 3.46]);
+  assert.equal(senior.measures.effectiveWeight, 52.18);
+  assert.equal(senior.weighted, 4.1);
+  assert.equal(senior.level, 3);
+
+  const teen = assess({ age: 15, sex: 'female', height: 160, weight: 53, waist: 72, primary: 'strength',
+    metrics: { d2_manual: 3, continuous_cardio_min: 50, weekly_sessions: 2, consistent_weeks: 9, sleep_hours: 8 } });
+  assert.deepEqual(teen.scores, [4.5, 3, 2.8, 2, 2.5, 3.62]);
+  assert.equal(teen.weighted, 2.8);
+
+  const reset = assess({ age: 29, sex: 'male', height: 178, weight: 74,
+    secondary: ['endurance', 'physique', 'athletic'] });
+  assert(reset.plan.reset);
+  assert.deepEqual(reset.plan.active, ['vitality']);
+  assert.equal(reset.plan.weights[0], .1);
+  assert.equal(reset.weighted, 2.03);
 });
 
 test('reissued AK23 policy and article terms appear in server-rendered HTML', () => {
@@ -181,8 +240,8 @@ test('reissued AK23 policy and article terms appear in server-rendered HTML', ()
     assert.doesNotMatch(html[path], /一定还亮着|随时随地|随时可以运动|随时健身|24\s*小时|通宵营业/, path);
   }
   const management = html['amosgym/amosgym-banner02.html'];
-  assert.match(management, /微信小程序与 iOS App 均支持完整自助管理/);
-  assert.match(management, /免费解锁《小白训练指南》/);
+  assert.match(management, /微信小程序与 iOS App 都可以查看门店设施/);
+  assert.match(management, /免费解锁《小白健身指南》/);
 });
 
 test('AK23 transfer and expiry terms qualify eligibility in the agreement and gym FAQ', () => {

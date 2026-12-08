@@ -2,10 +2,11 @@
 
 ## 源码与构建
 
-- `src/content/` 管理协议、公开信和特色文章的 Markdown，以及门店资料、参考价格、FAQ、训练分级、首页应用清单和应用详情的 JSON。
+- `src/content/` 管理协议、公开信和特色文章的 Markdown，以及门店资料、FAQ、训练分级、首页应用清单和应用详情的 JSON。
 - `src/layouts/base.mjs` 统一页面元数据、首帧主题设置和页面骨架。导航及备案页脚在 `src/components/`。首页、AK23 落地页、文章和应用详情模板位于 `src/pages/`。
 - `src/styles/site.css` 统一语义令牌。站点按小于 768px、768–1023px、1024px 及以上适配网页布局。新访客跟随系统主题，手动选择通过 `localStorage` 记忆。
-- `src/site.mjs` 处理主题切换、应用菜单和剪贴板。菜单与 FAQ 使用原生折叠元素。
+- `src/site.mjs` 处理主题切换、应用菜单、剪贴板和全站 HUD。菜单、门店信息与 FAQ 使用原生折叠元素。
+- `src/assessment.mjs` 只在自测页加载并调用 `src/assessment-engine.mjs`。六维评分、目标权重和晋级条件来自 gym-trainer 的 `assess_level.py`，身体数据只参与页面内存中的本地计算。
 - `static/` 保存逐字节透传的既有静态资产。授权回跳页以独立 HTML 透传。
 - `scripts/build.mjs` 使用 Node 22 ESM 和 Marked 生成完整 HTML，并根据页面注册表生成 sitemap 和 robots.txt。浏览器直接接收 HTML、CSS 和原生模块。
 - `dist/` 是构建产物。每次构建重新生成目录。Git 忽略 `dist/` 和 `node_modules/`。
@@ -17,11 +18,12 @@
 | 发布路径（相对于 `dist/`） | 来源 |
 | --- | --- |
 | `index.html` | 首页模板与 `src/content/apps.json` |
-| `amosgym/amosgym.html` | AK23 模板及门店、价目、FAQ、训练分级数据 |
+| `amosgym/amosgym.html` | AK23 模板及门店、FAQ、训练分级数据 |
+| `amosgym/amosgym-assessment.html` | L1–L6 自测模板与自测模块 |
 | `amosgym/amosgym-letter.html` | `letter.md` |
 | `amosgym/amosgym-banner01.html`、`amosgym/amosgym-banner02.html`、`amosgym/amosgym-banner03.html`、`amosgym/amosgym-banner04.html`、`amosgym/amosgym-banner05.html` | `banner01.md` 至 `banner05.md` |
 | `amosgym-memberdeal.html`、`amosgym-actiondeal.html`、`amosgym-privacydeal.html` | 三份 Markdown 协议 |
-| `amoscar/amoscar.html`、`amostime/amostime.html`、`amospoem.html`、`amoschat.html`、`amosreview.html`、`simple-amosvoice.html` | 共用应用详情页模板与 `apps.json` |
+| `amostime/amostime.html`、`amospoem.html`、`amoschat.html`、`amosreview.html`、`simple-amosvoice.html` | 共用应用详情页模板与 `apps.json` |
 | `.well-known/apple-app-site-association` | 原样透传，保留前导点和无扩展名 |
 | `amosconsole/index.html` | 原样透传，支持 `/amosconsole/` 微信授权回跳 |
 | `avatar/avatar_m.png`、`avatar/avatar_f.png`、`favicon.png` | 原样透传 |
@@ -48,7 +50,7 @@ npm run test:gate1
 
 - 390、768、1024、1440px 各运行浅色和深色。每种组合访问全站 18 个 HTML 页面，共 144 次页面运行。
 - 几何断言覆盖满行容器、同构网格、真实工具栏行、按钮单行、横向溢出、窄屏热区和主入口点击命中。授权回跳页以原始字节透传，覆盖该页的实际内容、尺寸、文字对比度和运行时检查。
-- 浏览器同时校验色彩令牌、可读字号、图片解码、主题切换、应用菜单 Esc 回焦、FAQ 展开、剪贴板内容、卡片专属反馈和两种复制回退路径。九个反例覆盖缺目标、溢出、整行、等高、单行、热区、遮挡和模糊的复制反馈。
+- 浏览器同时校验色彩令牌、可读字号、图片解码、主题切换、应用菜单 Esc 回焦、门店信息与 FAQ 展开、自测结果、剪贴板内容、悬浮 HUD、复制前后入口卡片高度和两种复制回退路径。九个反例覆盖缺目标、溢出、整行、等高、单行、热区、遮挡和模糊的复制反馈。
 - 用 `GATE1_VERBOSE=1 npm run test:gate1` 输出每个路由、视口、主题和断言的完整账本。必测选择器无命中记为 `not_run`，与失败同样阻断门禁。
 
 ## AK23 政策参照

@@ -54,27 +54,51 @@ function copyWithSelection(text, trigger) {
   }
 }
 
-const copyStatuses = document.querySelectorAll('.copy-status');
+const hud = document.querySelector('.site-hud');
+const hudMessage = hud.querySelector('span');
+let hudTimer;
 let latestCopy;
 
-for (const trigger of document.querySelectorAll('[data-copy]')) {
-  const copyStatus = trigger.closest('.entry-card').querySelector('.copy-status');
-  trigger.addEventListener('click', async () => {
-    const request = Symbol();
-    latestCopy = request;
-    const { copy: text, copyLabel: label } = trigger.dataset;
-    for (const status of copyStatuses) status.textContent = '';
+function hideSiteHud() {
+  clearTimeout(hudTimer);
+  hud.hidden = true;
+  hudMessage.textContent = '';
+}
 
-    let copied = true;
+export function showSiteHud(message, { duration = 2400, kind = 'success' } = {}) {
+  clearTimeout(hudTimer);
+  hud.dataset.kind = kind;
+  hud.hidden = false;
+  hudMessage.textContent = message;
+  hudTimer = setTimeout(hideSiteHud, duration);
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.isComposing) {
+    latestCopy = undefined;
+    hideSiteHud();
+  }
+});
+
+export async function copyToClipboard(text, label, trigger, manualText = text) {
+  const request = Symbol();
+  latestCopy = request;
+  let copied = true;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    if (latestCopy !== request) return;
+    copied = false;
     try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      if (latestCopy !== request) return;
-      copied = false;
-      try {
-        copied = copyWithSelection(text, trigger);
-      } catch {}
-    }
-    if (latestCopy === request) copyStatus.textContent = copied ? '已复制：' + label : '可手动复制：' + text;
-  });
+      copied = copyWithSelection(text, trigger);
+    } catch {}
+  }
+  if (latestCopy !== request) return;
+  if (copied) showSiteHud('已复制：' + label);
+  else showSiteHud('可手动复制：' + manualText, { duration: 4500, kind: 'notice' });
+  return copied;
+}
+
+for (const trigger of document.querySelectorAll('[data-copy]')) {
+  trigger.addEventListener('click', () => copyToClipboard(trigger.dataset.copy, trigger.dataset.copyLabel, trigger));
 }

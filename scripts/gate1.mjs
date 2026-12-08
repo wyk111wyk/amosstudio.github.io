@@ -5,7 +5,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { inspectPage } from './gate1-geometry.mjs';
-import { gymArticles, gymPath, hardHtmlPaths, policyArticles } from './paths.mjs';
+import { assessmentPath, gymArticles, gymPath, hardHtmlPaths, policyArticles } from './paths.mjs';
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
 const contentTypes = {
@@ -26,14 +26,21 @@ const server = createServer(async (req, res) => {
 });
 
 const gymRoute = {
-  path: '/' + gymPath, required: ['.gym-hero', '.store-facts', '#pricing table', '.faq summary', '#policies a', '[data-copy]'],
-  grids: ['access', 'steps', 'levels', 'gallery', 'features'].map(name => `[data-grid="${name}"]`),
-  toolbars: ['.gym-hero .actions', '.entry-card .actions', '#policies .actions'],
+  path: '/' + gymPath, required: ['.gym-hero', '.store-card summary', '#science .science-book img', '.faq summary', '#policies a', '[data-copy]'],
+  grids: ['access', 'steps', 'science-dimensions', 'levels', 'gallery', 'features'].map(name => `[data-grid="${name}"]`),
+  toolbars: ['.gym-hero .actions', '.entry-card .actions', '#policies .actions', '#science .actions'],
+};
+const assessmentRoute = {
+  path: '/' + assessmentPath,
+  required: ['.assessment-intro h1', '#assessment-form', '.dimension-card', '#assessment-form button[type="submit"]'],
+  grids: ['[data-grid="assessment-dimensions"]'],
+  toolbars: ['#assessment-form .actions'],
 };
 const routes = [
   { path: '/', required: ['.studio-hero', '#applist-title', '[data-grid="apps"]'],
-    grids: ['[data-grid="apps"]', '[data-grid="platform"]'], toolbars: ['.studio-hero .actions'] },
+    grids: ['[data-grid="apps"]', '[data-grid="platform"]', '[data-grid="studio-focus"]'], toolbars: ['.studio-hero .actions'] },
   gymRoute,
+  assessmentRoute,
   ...gymArticles.map(({ file, cover }) => ({
     path: `/amosgym/amosgym-${file}.html`,
     required: ['article.prose', '.prose h1', '.prose p', ...(cover ? ['.prose > img'] : [])],
@@ -42,7 +49,7 @@ const routes = [
     path: `/amosgym-${file}.html`, required: ['article.prose', '.prose h1', '.prose ol'],
   })),
   { path: '/amosconsole/', required: ['main', 'main h1', '.badge', 'main p'], passthrough: true },
-  ...['/amoscar/amoscar.html', '/amostime/amostime.html', '/amospoem.html', '/amoschat.html',
+  ...['/amostime/amostime.html', '/amospoem.html', '/amoschat.html',
     '/amosreview.html', '/simple-amosvoice.html'].map(path => ({
     path, required: ['.app-hero h1', '.app-feature', '.app-hero .app-media img'], toolbars: ['.app-hero .actions'],
   })),
@@ -78,21 +85,110 @@ async function checkCopy(page, index, { manual = false } = {}) {
   const label = copyLabels[index];
   const button = page.locator('[data-copy]').nth(index);
   const card = button.locator('xpath=ancestor::article[contains(@class, "entry-card")]');
-  const status = card.locator('.copy-status');
+  const status = page.locator('.site-hud');
+  const heights = async () => Promise.all((await page.locator('.entry-card').all())
+    .map(async card => (await card.boundingBox())?.height));
+  const before = await heights();
   const expectedCopy = index === 0 ? 'AK23运动馆' : await card.locator('a').getAttribute('href');
   const copyLabel = await button.getAttribute('data-copy-label');
+  const actualMessage = manual ? '可手动复制：' + expectedCopy : '已复制：' + copyLabel;
   await button.click({ timeout: 3000 });
-  await status.waitFor({ state: 'visible', timeout: 3000 });
-  const feedback = await status.textContent();
+  await page.waitForFunction(message => {
+    const hud = document.querySelector('.site-hud');
+    return !hud.hidden && hud.querySelector('span').textContent === message;
+  }, actualMessage, { timeout: 3000 });
+  const feedback = await status.locator('span').textContent();
   const expectedFeedback = manual ? '可手动复制：' + expectedCopy : '已复制：' + label;
-  const statuses = await page.locator('.copy-status').allTextContents();
+  const after = await heights();
+  const geometry = await status.evaluate(element => {
+    const style = getComputedStyle(element);
+    const box = element.getBoundingClientRect();
+    const luminance = rgb => rgb.match(/[\d.]+/g).slice(0, 3).map(Number)
+      .map(channel => channel / 255)
+      .map(t => t <= .04045 ? t / 12.92 : ((t + .055) / 1.055) ** 2.4)
+      .reduce((total, channel, index) => total + channel * [.2126, .7152, .0722][index], 0);
+    const [light, dark] = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => b - a);
+    return { ratio: (light + .05) / (dark + .05), fixed: style.position === 'fixed',
+      pointer: style.pointerEvents, inside: box.left >= 15 && box.right <= innerWidth - 15 };
+  });
   const clipboard = await page.evaluate(() => navigator.clipboard.readText());
   return [
     report('clipboard ' + label, clipboard === (manual ? '' : expectedCopy), ['Clipboard content differs']),
     report('copy feedback ' + label, feedback === expectedFeedback && copyLabel === label,
       [`Expected ${expectedFeedback} with label ${label}, got ${feedback} with label ${copyLabel}`]),
-    report('copy card isolation ' + label, statuses.length === 2 && statuses[1 - index] === '',
-      [`Expected the peer status to be empty, got ${JSON.stringify(statuses)}`]),
+    report('copy card isolation ' + label, before.length === 2 && before.every((height, i) => height > 0 && height === after[i])
+      && await page.locator('.entry-card [role="status"]').count() === 0 && await status.count() === 1,
+      [`Entry card heights changed: ${before} → ${after}`]),
+    report('HUD geometry and contrast ' + label, geometry.ratio >= 7 && geometry.fixed
+      && geometry.pointer === 'none' && geometry.inside, [JSON.stringify(geometry)]),
+  ];
+}
+
+async function inspectAssessment(page) {
+  const fill = (name, value) => page.locator(`input[name="${name}"]`).fill(String(value));
+  const select = (name, value) => page.locator(`select[name="${name}"]`).selectOption(value);
+  const reportCard = page.locator('#assessment-report');
+  const requests = [];
+  const storageKeys = () => page.evaluate(() => [Object.keys(localStorage).sort(), Object.keys(sessionStorage).sort()]);
+  const storageBefore = await storageKeys();
+  const onRequest = request => requests.push(request.method() + ' ' + request.url());
+  page.on('request', onRequest);
+  const initiallyHidden = await reportCard.isHidden();
+  await select('sex', 'male');
+  await fill('age', 15);
+  const teen = await page.locator('#assessment-age-note').isVisible() && await page.locator('#barbell-inputs').isHidden();
+  await fill('age', 67);
+  const senior = await page.locator('#senior-inputs').isVisible() && await page.locator('#assessment-age-note').isHidden();
+  await fill('age', 35);
+  await fill('height', 175);
+  await fill('weight', 70);
+  await fill('waist', 84);
+  await select('primary', 'strength');
+  for (const track of ['physique', 'endurance', 'athletic']) {
+    await page.locator(`[name="secondary"][value="${track}"]`).check();
+  }
+  const reset = await page.locator('#assessment-track-note').textContent();
+  for (const track of ['physique', 'endurance', 'athletic']) {
+    await page.locator(`[name="secondary"][value="${track}"]`).uncheck();
+  }
+  await fill('bench_press', 90);
+  await fill('squat', 110);
+  await fill('run_5km_min', 26);
+  await select('d4_manual', '3');
+  await fill('weekly_sessions', 4);
+  await fill('consistent_weeks', 60);
+  await fill('sleep_hours', 7);
+  await page.locator('#assessment-form button[type="submit"]').click();
+  const measurements = await page.locator('#assessment-measures').textContent();
+  const level = await page.locator('#report-level').textContent();
+  const score = await page.locator('#report-score').textContent();
+  const bars = await page.locator('#report-bars meter').evaluateAll(meters => meters.map(meter => meter.value));
+  const blockers = await page.locator('#report-blockers').textContent();
+  const [clipboard, feedback] = await withClipboard(async () => {
+    await page.locator('#assessment-copy').click();
+    const hud = page.locator('.site-hud');
+    await hud.waitFor({ state: 'visible' });
+    return [await page.evaluate(() => navigator.clipboard.readText()), await hud.locator('span').textContent()];
+  });
+  await page.keyboard.press('Escape');
+  const closed = await page.locator('.site-hud').isHidden();
+  await page.locator('#assessment-retry').click();
+  page.off('request', onRequest);
+  const storageAfter = await storageKeys();
+  return [
+    report('assessment age and track selection', teen && senior && reset.includes('均衡健康'), [reset]),
+    report('assessment deterministic scores and cap', initiallyHidden && measurements.includes('0.480')
+      && level === 'L2 基础' && score === '4.36 / 6.00'
+      && bars.join() === '5,5.58,2.6,3,2.5,4.98' && blockers.includes('D5 低于 2.8'),
+    [`${level} ${score} ${bars} ${blockers}`]),
+    report('assessment clipboard and HUD', clipboard.includes('L2 基础 · 综合加权分 4.36 / 6.00')
+      && feedback === '已复制：评估摘要' && closed, [feedback]),
+    report('assessment recalculation', await reportCard.isHidden()
+      && await page.locator('[name="age"]').inputValue() === '35', ['Report or input state incorrect']),
+    report('assessment local-only interaction', requests.length === 0
+      && JSON.stringify(storageBefore) === JSON.stringify(storageAfter), [
+      `Requests: ${requests.join(', ')} · storage: ${JSON.stringify(storageAfter)}`,
+    ]),
   ];
 }
 
@@ -107,7 +203,7 @@ async function inspectControls(page, route, theme) {
   await page.keyboard.press('Escape');
   const closedAndFocused = await summary.evaluate(element =>
     !element.parentElement.open && document.activeElement === element);
-  checks.push(report('navbarMenuEscape', open && menuLinks === 8 && closedAndFocused,
+  checks.push(report('navbarMenuEscape', open && menuLinks === 7 && closedAndFocused,
     [`open=${open}, visibleLinks=${menuLinks}, closedAndFocused=${closedAndFocused}`]));
 
   if (route.path === '/') {
@@ -118,19 +214,39 @@ async function inspectControls(page, route, theme) {
     await toggle.click();
     await page.evaluate(() => localStorage.removeItem('amos-theme'));
     checks.push(report('manualTheme', actual.every(value => value === manual), [`Expected ${manual}, got ${actual}`]));
+    const groups = await page.locator('[data-grid="apps"]').evaluateAll(grids => grids.map(grid => [
+      grid.children.length, getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+    ]));
+    const expected = await page.evaluate(() => innerWidth >= 768 ? [[3, 3], [2, 2], [6, 3]] : [[3, 1], [2, 1], [6, 1]]);
+    checks.push(report('homepage app group columns', JSON.stringify(groups) === JSON.stringify(expected),
+      [JSON.stringify(groups)]));
   }
   if (route === gymRoute) {
+    const logoClass = theme === 'dark' ? '.logo-dark' : '.logo-light';
+    checks.push(report('AK23 theme logo', await page.locator('.ak23-brand img:visible').count() === 1
+      && await page.locator('.ak23-brand ' + logoClass).isVisible(), ['Incorrect AK23 logo for active theme']));
     await withClipboard(async () => {
       const count = await page.locator('[data-copy]').count();
       checks.push(report('copy button count', count === copyLabels.length, [`Expected two copy buttons, got ${count}`]));
-      // The last click also exercises clearing the App Store card when switching back.
       for (const index of [0, 1, 0]) checks.push(...await checkCopy(page, index));
+      await page.keyboard.press('Escape');
+      checks.push(report('HUD closes on Escape', await page.locator('.site-hud').isHidden(), ['HUD remained visible']));
     });
+    const store = page.locator('.store-card');
+    const facts = store.locator('.store-facts');
+    const initiallyClosed = await facts.isHidden();
+    await store.locator('summary').click();
+    const expanded = await facts.isVisible();
+    const parking = await facts.textContent();
+    await store.locator('summary').click();
+    checks.push(report('store details default closed and expand', initiallyClosed && expanded
+      && parking.includes('路边免费划线停车位') && await facts.isHidden(), ['Store details did not toggle']));
     const entry = page.locator('.faq details').first();
     await entry.locator('summary').click();
     const openFaq = await entry.evaluate(element => element.open);
     checks.push(report('faqToggle', openFaq, ['FAQ did not open']));
   }
+  if (route === assessmentRoute) checks.push(...await inspectAssessment(page));
   return checks;
 }
 

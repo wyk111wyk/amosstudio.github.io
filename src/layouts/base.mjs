@@ -6,7 +6,7 @@ export function canonicalFor(path) {
   return siteUrl + (path === 'index.html' ? '/' : '/' + path.replace(/\/index\.html$/, '/'));
 }
 
-export function baseLayout({ path, title, description, body, apps, store, structuredData, className = '' }) {
+export function baseLayout({ path, title, description, body, apps, store, structuredData, className = '', script }) {
   const prefix = path.includes('/') ? '../' : './';
   const canonical = canonicalFor(path);
   const pageTitle = path === 'index.html' ? title : title + ' · Amos Studio';
@@ -35,6 +35,7 @@ export function baseLayout({ path, title, description, body, apps, store, struct
 <link rel="stylesheet" href="${prefix}css/fonts.css">
 <link rel="stylesheet" href="${prefix}css/site.css">
 <script type="module" src="${prefix}js/site.mjs"></script>
+${script ? `<script type="module" src="${prefix}js/${script}"></script>` : ''}
 ${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
 </head>
 <body class="${className}">
@@ -42,6 +43,11 @@ ${structuredData ? `<script type="application/ld+json">${JSON.stringify(structur
 ${navbar(prefix, path, apps, store)}
 <main id="main">${body}</main>
 ${footer(prefix)}
+<div class="site-hud" role="status" aria-live="polite" aria-atomic="true" hidden>
+  <svg aria-hidden="true" class="hud-check" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 12 5 5L20 6"/></svg>
+  <svg aria-hidden="true" class="hud-notice" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/></svg>
+  <span></span>
+</div>
 </body>
 </html>
 `;
