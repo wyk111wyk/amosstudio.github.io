@@ -47,6 +47,7 @@ await emitPage({
 });
 await emitPage({
   path: gymPath,
+  brand: 'gym',
   title: store.name + '（' + store.alternateName + '）',
   description: `${store.name}位于${storeAddress(store)}，${storeHours(store)}自助营业。了解门店设施、抖音团购访客入馆指引及 L1–L6 科学训练自测。`,
   body: gymPage({ store, levels, faq, download: gymApp.download }),
@@ -55,6 +56,7 @@ await emitPage({
 });
 await emitPage({
   path: assessmentPath,
+  brand: 'gym',
   title: 'L1–L6 科学训练自测',
   description: 'AK23 六维训练评估，按年龄、性别与训练目标计算 L1–L6 分级。身体数据全程在浏览器内处理。',
   body: assessmentPage(),
@@ -65,6 +67,7 @@ for (const app of apps.details) {
   const prefix = app.path.includes('/') ? '../' : './';
   await emitPage({
     path: app.path,
+    brand: app.brand,
     title: app.name,
     description: app.description,
     body: appPage(app, prefix, apps.details.filter(other => other.path !== app.path)),
@@ -79,6 +82,7 @@ for (const { file, cover, description } of [...gymArticles, ...policyArticles]) 
   assert(title, `Missing H1 in ${file}.md`);
   await emitPage({
     path,
+    brand: 'gym',
     title,
     description,
     body: articlePage({

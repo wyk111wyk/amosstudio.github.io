@@ -40,6 +40,27 @@ function htmlAttributes(source, attribute) {
     .map(match => (match[1] ?? match[2]).replaceAll('&amp;', '&'));
 }
 
+test('the homepage and console have no brand, and every app page has its own brand', () => {
+  const gymPages = hardHtmlPaths.filter(path => path.startsWith('amosgym/') || path.startsWith('amosgym-'));
+  assert.equal(gymPages.length, 11);
+  const expected = {
+    'index.html': [],
+    'amosconsole/index.html': [],
+    ...Object.fromEntries(gymPages.map(path => [path, ['gym']])),
+    'amostime/amostime.html': ['time'],
+    'amospoem.html': ['poem'],
+    'amoschat.html': ['chat'],
+    'simple-amosvoice.html': ['voice'],
+    'amosreview.html': ['review'],
+  };
+  assert.deepEqual(Object.keys(expected).sort(), [...hardHtmlPaths].sort());
+  for (const [path, brands] of Object.entries(expected)) {
+    const rootTag = html[path].match(/<html\b[^>]*>/i)?.[0];
+    assert(rootTag, path);
+    assert.deepEqual(htmlAttributes(rootTag, 'data-brand'), brands, path);
+  }
+});
+
 async function checkReference(from, reference) {
   const url = new URL(reference, `${siteUrl}/${from}`);
   if (url.origin !== siteUrl) return false;

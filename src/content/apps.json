@@ -110,6 +110,7 @@
   "details": [
     {
       "path": "amostime/amostime.html",
+      "brand": "time",
       "name": "Amos时间志",
       "description": "时间管理者的全能工具箱",
       "hero": {
@@ -343,6 +344,7 @@
     },
     {
       "path": "amospoem.html",
+      "brand": "poem",
       "name": "Amos诗词",
       "description": "现代化的诗词阅读体验。阅读诗词、查阅注释与赏析，并在 Apple 设备间同步。",
       "hero": {
@@ -595,6 +597,7 @@
     },
     {
       "path": "amoschat.html",
+      "brand": "chat",
       "name": "Amos助理",
       "description": "在 Apple 设备上使用智能助理，支持结构化输入、图文对话、历史记录和快捷指令。",
       "hero": {
@@ -706,6 +709,7 @@
     },
     {
       "path": "amosreview.html",
+      "brand": "review",
       "name": "Amos评论集",
       "description": "小组件查看App Store的用户评论",
       "hero": {
@@ -822,6 +826,7 @@
     },
     {
       "path": "simple-amosvoice.html",
+      "brand": "voice",
       "name": "Amos朗读者",
       "description": "神经网络驱动的文字转语音，支持多种语言、口音以及语速调节。",
       "hero": {

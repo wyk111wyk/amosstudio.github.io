@@ -137,7 +137,8 @@ export function inspectPage(spec) {
     ['text', 'surface', 4.5], ['text', 'canvas', 4.5],
     ['muted', 'surface', 4.4], ['muted', 'canvas', 4.4],
     ['accent', 'surface', 4.5], ['accent', 'canvas', 4.5], ['accent', 'wash', 4.5],
-    ['on-button', 'button', 4.5], ['on-button', 'button-hover', 4.5], ['text', 'surface', 7],
+    ['on-button', 'button', 4.5], ['on-button-hover', 'button-hover', 4.5], ['text', 'surface', 7],
+    ['hud-text', 'hud-bg', 7],
   ]) {
     const ratio = contrastRatio(rgb(color(front)), rgb(color(back)));
     check(`contrast ${front}/${back} ≥ ${min}`, ratio >= min,

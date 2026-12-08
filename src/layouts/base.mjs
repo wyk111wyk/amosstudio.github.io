@@ -6,12 +6,12 @@ export function canonicalFor(path) {
   return siteUrl + (path === 'index.html' ? '/' : '/' + path.replace(/\/index\.html$/, '/'));
 }
 
-export function baseLayout({ path, title, description, body, apps, store, structuredData, className = '', script }) {
+export function baseLayout({ path, title, description, body, apps, store, structuredData, className = '', script, brand }) {
   const prefix = path.includes('/') ? '../' : './';
   const canonical = canonicalFor(path);
   const pageTitle = path === 'index.html' ? title : title + ' · Amos Studio';
   return `<!doctype html>
-<html lang="zh-CN" data-site>
+<html lang="zh-CN" data-site${brand === undefined ? '' : ` data-brand="${escapeHtml(brand)}"`}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

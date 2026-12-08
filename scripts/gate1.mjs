@@ -26,12 +26,13 @@ const server = createServer(async (req, res) => {
 });
 
 const gymRoute = {
-  path: '/' + gymPath, required: ['.gym-hero', '.store-card summary', '#science .science-book img', '.faq summary', '#policies a', '[data-copy]'],
+  path: '/' + gymPath, brand: 'gym',
+  required: ['.gym-hero', '.store-card summary', '#science .science-book img', '.faq summary', '#policies a', '[data-copy]'],
   grids: ['access', 'steps', 'science-dimensions', 'levels', 'gallery', 'features'].map(name => `[data-grid="${name}"]`),
   toolbars: ['.gym-hero .actions', '.entry-card .actions', '#policies .actions', '#science .actions'],
 };
 const assessmentRoute = {
-  path: '/' + assessmentPath,
+  path: '/' + assessmentPath, brand: 'gym',
   required: ['.assessment-intro h1', '#assessment-form', '.dimension-card', '#assessment-form button[type="submit"]'],
   grids: ['[data-grid="assessment-dimensions"]'],
   toolbars: ['#assessment-form .actions'],
@@ -42,20 +43,57 @@ const routes = [
   gymRoute,
   assessmentRoute,
   ...gymArticles.map(({ file, cover }) => ({
-    path: `/amosgym/amosgym-${file}.html`,
+    path: `/amosgym/amosgym-${file}.html`, brand: 'gym',
     required: ['article.prose', '.prose h1', '.prose p', ...(cover ? ['.prose > img'] : [])],
   })),
   ...policyArticles.map(({ file }) => ({
-    path: `/amosgym-${file}.html`, required: ['article.prose', '.prose h1', '.prose ol'],
+    path: `/amosgym-${file}.html`, brand: 'gym', required: ['article.prose', '.prose h1', '.prose ol'],
   })),
   { path: '/amosconsole/', required: ['main', 'main h1', '.badge', 'main p'], passthrough: true },
-  ...['/amostime/amostime.html', '/amospoem.html', '/amoschat.html',
-    '/amosreview.html', '/simple-amosvoice.html'].map(path => ({
-    path, required: ['.app-hero h1', '.app-feature', '.app-hero .app-media img'], toolbars: ['.app-hero .actions'],
+  ...Object.entries({
+    '/amostime/amostime.html': 'time',
+    '/amospoem.html': 'poem',
+    '/amoschat.html': 'chat',
+    '/amosreview.html': 'review',
+    '/simple-amosvoice.html': 'voice',
+  }).map(([path, brand]) => ({
+    path, brand, required: ['.app-hero h1', '.app-feature', '.app-hero .app-media img'], toolbars: ['.app-hero .actions'],
   })),
 ];
 assert.deepEqual(routes.map(({ path }) => path.endsWith('/') ? path + 'index.html' : path).map(path => path.slice(1)).sort(),
   [...hardHtmlPaths].sort(), 'Gate 1 must cover every public HTML page exactly once');
+
+const brandTokens = ['--accent', '--button', '--hud-bg', '--button-hover'];
+const brandColors = {
+  studio: {
+    light: ['#076056', '#087064', '#163632', '#075b53'],
+    dark: ['#80ded2', '#087064', '#d9f7ef', '#075b53'],
+  },
+  gym: {
+    light: ['#b4232a', '#c4282f', '#4d1115', '#a51f25'],
+    dark: ['#ff8e92', '#c4282f', '#ffe3e4', '#d8373e'],
+  },
+  time: {
+    light: ['#1858b8', '#1d62c8', '#132c56', '#174fa3'],
+    dark: ['#82b8ff', '#1d62c8', '#dcebff', '#256ee0'],
+  },
+  poem: {
+    light: ['#2d5c82', '#356b96', '#173044', '#285478'],
+    dark: ['#8cc1ec', '#356b96', '#e0effa', '#3f79a8'],
+  },
+  chat: {
+    light: ['#4e46c4', '#564ed0', '#252061', '#443db2'],
+    dark: ['#afa8ff', '#564ed0', '#e8e6ff', '#655de0'],
+  },
+  voice: {
+    light: ['#9a5200', '#a65800', '#4a2700', '#874600'],
+    dark: ['#f4b36c', '#a65800', '#fcead2', '#ba6402'],
+  },
+  review: {
+    light: ['#006b72', '#00747c', '#0e373b', '#005d63'],
+    dark: ['#7ce8ee', '#00747c', '#d9f7f8', '#05858e'],
+  },
+};
 
 function specification(route, width, theme) {
   return {
@@ -70,6 +108,40 @@ function specification(route, width, theme) {
 
 function report(name, condition, details) {
   return { check: name, status: condition ? 'passed' : 'failed', count: 1, failures: condition ? [] : details };
+}
+
+async function inspectBrand(page, route, theme) {
+  const actual = await page.evaluate(tokens => {
+    const root = document.documentElement;
+    const style = getComputedStyle(root);
+    return {
+      brand: root.getAttribute('data-brand'),
+      colors: tokens.map(token => style.getPropertyValue(token).trim().toLowerCase()),
+    };
+  }, brandTokens);
+  const brand = route.brand ?? null;
+  const expected = brandColors[brand ?? 'studio'][theme];
+  const checks = [{
+    ...report('brand tokens', actual.brand === brand && expected.every((value, index) => value === actual.colors[index]),
+      [`Expected brand=${brand} and ${brandTokens.join(', ')}=${expected.join(', ')}`]),
+    actual,
+  }];
+  if (theme === 'dark' && (brand === 'voice' || brand === 'review')) {
+    const button = page.locator('.app-hero .button-primary').first();
+    await button.hover();
+    const actual = await button.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { text: style.color, background: style.backgroundColor };
+    });
+    const hover = expected[brandTokens.indexOf('--button-hover')];
+    const rgb = hover.slice(1).match(/../g).map(channel => parseInt(channel, 16)).join(', ');
+    checks.push({
+      ...report('brand button hover', actual.text === 'rgb(0, 0, 0)' && actual.background === `rgb(${rgb})`,
+        [`Expected black text and background ${hover}`]),
+      actual,
+    });
+  }
+  return checks;
 }
 
 let clipboardTurn = Promise.resolve();
@@ -349,6 +421,7 @@ async function checkRoute(context, origin, route, width, theme) {
     });
     checks.push(...await page.evaluate(inspectPage, specification(route, width, theme)));
     if (!route.passthrough) {
+      checks.push(...await inspectBrand(page, route, theme));
       const brokenImages = await page.evaluate(() => [...document.images]
         .filter(image => !image.complete || image.naturalWidth === 0).map(image => image.src));
       checks.push(report('decodedImages', brokenImages.length === 0, brokenImages));
