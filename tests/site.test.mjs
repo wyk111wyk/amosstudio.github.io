@@ -382,8 +382,8 @@ test('Amos时间志 uses the approved card forms and drops the retired affordanc
       ['列表、统计和图表', '从分钟到年度', '导出全部记录和日记']],
     ['feature-records', 'Records.webp', ['执行留痕', '任务详情', '计时纠正', '投入回顾'],
       ['番茄钟', '结束后自动记录用时', '时间日记', '子项和备注', '累计投入', '一键恢复计划时间']],
-    ['unique-features-1', 'check.webp', ['快捷录入', '健康导入', '设备与指令', '电影导入', '自动检测'],
-      ['一键录入', '手动补录', '修改记录', '运动和正念记录', '快捷计时卡片', 'Apple Watch', 'Siri 快捷指令', '自动读取片长', '运动与睡眠数据']],
+    ['unique-features-1', 'check.webp', ['快捷录入', '健康导入', '设备与指令', '电影导入', '休息记录'],
+      ['一键录入', '手动补录', '修改记录', '运动和正念记录', '快捷计时卡片', 'Apple Watch', 'Siri 快捷指令', '自动读取片长', '自动检测并导入睡眠与小憩数据']],
     ['unique-features-2', 'share.webp', ['记录导出', '日记导出', '跨应用调用', '语音操作'],
       ['时间记录及子项', 'TEXT 或 CSV', '习惯打卡', 'Markdown', 'URL Scheme', 'Siri']],
     ['unique-features-3', 'recordnote.webp', ['富文本排版', '插入图片', '导入记录', '记录心情'],
@@ -406,6 +406,7 @@ test('Amos时间志 uses the approved card forms and drops the retired affordanc
   const channelsCard = body.match(/id="unique-features-1"[\s\S]*?<\/article>/)?.[0];
   assert.doesNotMatch(recordsCard, /手动补录|一键录入|片长|运动与睡眠|Apple Watch|快捷指令/);
   assert.doesNotMatch(channelsCard, /番茄钟|时间日记|子项|恢复计划时间|累计投入/);
+  assert.equal([...channelsCard.matchAll(/运动/g)].length, 1);
   assert.deepEqual([...body.matchAll(/id="unique-features-\d-title">([^<]+)</g)].map(([, title]) => title),
     ['丰富的时间记录方式', '数据可导出&amp;URL Scheme', '富文本日记', '同步和备份']);
   assert.match(body, /data-component="DetailAccordion" data-variant="faq"/);
