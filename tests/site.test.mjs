@@ -368,8 +368,16 @@ test('Amos时间志 uses the approved card forms and drops the retired affordanc
   const body = html['amostime/amostime.html'];
   assert.match(body, /<p class="hero-subtitle">[^<]+<\/p>\s*<p class="hero-lead">[^<]+<\/p>\s*<p class="hero-lead">[^<]+<strong>设置主要项目和计划时间，通过执行进行记录，在结束后回溯并改进。<\/strong>[^<]+<\/p>\s*<div class="group action-group"/);
   assert.doesNotMatch(body, /id="app-introduction"|data-component="TextInfoCard"|media-copy-toggle|展开全文|收起/);
-  const tiles = [...body.matchAll(/<article class="content-card media-tile" id="unique-features-\d" data-component="MediaCarouselCard" data-variant="vertical"[^>]*>[\s\S]*?<img src="[^"]*img\/(check|share|recordnote|sync)\.webp"[^>]*width="53" height="(\d+)"/g)];
-  assert.deepEqual(tiles.map(([, asset, height]) => [asset, height]), [['check', '52'], ['share', '50'], ['recordnote', '48'], ['sync', '45']]);
+  const tiles = [...body.matchAll(/<article class="content-card media-tile" id="unique-features-\d" data-component="MediaCarouselCard" data-variant="vertical"[^>]*>[\s\S]*?<img src="[^"]*img\/(check|share|recordnote|sync)\.webp"[^>]*width="132" height="132"/g)];
+  assert.deepEqual(tiles.map(([, asset]) => asset), ['check', 'share', 'recordnote', 'sync']);
+  const toolsCard = body.match(/id="feature-tools"[\s\S]*?<\/article>/)?.[0];
+  assert.ok(toolsCard);
+  const paragraphs = [...toolsCard.matchAll(/<p class="card-copy">([^<]+)<\/p>/g)].map(([, copy]) => copy);
+  assert.equal(paragraphs.length, 2);
+  assert.ok(paragraphs[0].length <= 45 && paragraphs[1].length <= 60);
+  assert.match(toolsCard, /<ul class="card-copy">(?:<li><strong>[^<]+<\/strong> [^<]+<\/li>){4}<\/ul>/);
+  assert.deepEqual([...toolsCard.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(([, label]) => label),
+    ['记录时间', '推进目标', '专注执行', '安排生活']);
   assert.deepEqual([...body.matchAll(/id="unique-features-\d-title">([^<]+)</g)].map(([, title]) => title),
     ['丰富的时间记录方式', '数据可导出&amp;URL Scheme', '富文本日记', '同步和备份']);
   const firstCardCopy = body.match(/<p class="card-copy" id="unique-features-1-copy">([^<]+)<\/p>/)?.[1];

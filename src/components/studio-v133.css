@@ -9,6 +9,12 @@
 
 html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavior:none }
 
+.amos-time .site-footer { padding-block-start:56px }
+.amos-time .footer-quote { margin-block-start:0 }
+@media (width < 768px) {
+  .amos-time .site-footer { padding-block-start:40px }
+}
+
 @scope ([data-component="PageHeroBanner"], [data-component="MediaCarouselCard"]) {
   .hero-media, .product-media, .carousel-stage { background:none }
   .image-lightbox-trigger, .image-lightbox-trigger img { background:none; border:0 }
@@ -72,7 +78,7 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
   .hero-lead { margin-block-start:.85rem; max-width:68ch; font-size:var(--fs-section-subtitle); font-weight:var(--fw-section-subtitle); line-height:var(--lh-section-subtitle) }
   .hero-subtitle { margin-block-start:.5rem; max-width:68ch; color:var(--muted); line-height:var(--lh-section-subtitle) }
   .hero-meta { margin-block-start:1.1rem; color:var(--muted); font-size:var(--fs-meta-label); font-variant-numeric:tabular-nums; font-weight:var(--fw-meta-label); line-height:var(--lh-meta-label); }
-  .hero .group { margin-block-start:1.35rem }
+  .hero .group { margin-block-start:1.5rem }
   .hero-media { min-width:0; aspect-ratio:16/10; border-radius:var(--radius-card) }
   .product-media .image-lightbox-trigger {
     padding:clamp(.8rem, 2vw, 1.75rem);
@@ -216,6 +222,7 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
   }
   @media (width >= 768px) {
     .hero-copy {align-self:stretch;display:flex;flex-direction:column;}
+    .hero-copy > :has(+ .group) {margin-block-end:1.5rem;}
     .hero .group {margin-block-start:auto;}
   }
 }
@@ -260,6 +267,8 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
   .tile-copy { flex:1 }
   .content-card[data-component="MediaCarouselCard"] .action-group { margin-block-start:auto; padding-block-start:1rem }
   .media-copy > .card-copy { white-space:pre-line }
+  .media-copy > ul.card-copy { margin-block:var(--card-paragraph-gap) 0; padding-inline-start:1.4em }
+  .media-copy > ul.card-copy li + li { margin-block-start:var(--card-paragraph-gap) }
   .carousel { min-width:0 }
   .carousel-stage {
     position:relative;
@@ -275,7 +284,7 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
   .image-lightbox-trigger img { object-fit:contain }
   .carousel-stage[data-media-size="icon"] { block-size:auto; grid-template:none; justify-items:center }
   .carousel-stage[data-media-size="icon"] .image-lightbox-trigger { width:auto; height:auto }
-  .carousel-stage[data-media-size="icon"] img { width:53px; height:auto }
+  .carousel-stage[data-media-size="icon"] img { width:132px; height:132px }
   .carousel-stage[data-media-size="icon"] .image-lightbox-trigger__badge {
     inset-inline-start:calc(100% + .5rem);
     inset-inline-end:auto;
