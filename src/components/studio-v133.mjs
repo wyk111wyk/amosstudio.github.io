@@ -50,6 +50,17 @@ export function sectionHeading(title, id) {
   return `<header class="section-header" data-component="SectionHeader"><h2 id="${id}">${escapeHtml(title)}</h2></header>`;
 }
 
+export function cardCopy(id, items, subtitle) {
+  if (items.some(item => item.label)) {
+    const paragraphs = items.filter(item => item.type === 'paragraph');
+    const uses = items.filter(item => item.type === 'item');
+    return `${paragraphs.map(({ text }) => `<p class="card-copy">${textWithBreaks(text)}</p>`).join('')}
+      <ul class="card-copy">${uses.map(({ label, text }) => `<li><strong>${escapeHtml(label)}</strong> ${textWithBreaks(text)}</li>`).join('')}</ul>`;
+  }
+  const copy = [subtitle, ...items.map(({ text }) => text)].filter(Boolean).join('\n');
+  return `<p class="card-copy" id="${id}-copy">${textWithBreaks(copy)}</p>`;
+}
+
 export function mediaCard({ id, title, copy, media, prefix, variant, icon = false }) {
   const split = variant === 'split';
   const carousel = `<div class="carousel${split ? ' split-media' : ''}" role="group" aria-label="${escapeHtml(title)}图片轮播">
@@ -64,10 +75,18 @@ export function mediaCard({ id, title, copy, media, prefix, variant, icon = fals
   </article>`;
 }
 
-export function faqAccordion(questions) {
+export function textCard({ id, title, copy, variant }) {
+  const fullRow = variant === 'full-row-note';
+  return `<article class="content-card ${fullRow ? 'note-card' : 'short-card'}" id="${id}" data-component="TextInfoCard" data-variant="${variant}" aria-labelledby="${id}-title"${fullRow ? ' data-full-row' : ''}>
+    <div class="heading-row"><h3 id="${id}-title">${escapeHtml(title)}</h3></div>
+    <div class="media-copy">${copy}</div>
+  </article>`;
+}
+
+export function faqAccordion(questions, idPrefix = 'time-faq') {
   return `<div class="accordion-list" data-component="DetailAccordion" data-variant="faq" data-slot="questions">
     ${questions.map(({ question, answer }, index) => {
-      const id = 'time-faq-' + (index + 1);
+      const id = `${idPrefix}-${index + 1}`;
       return `<div class="accordion" data-slot="faq-${index + 1}">
         <h3 class="accordion-heading">
           <button class="accordion-trigger card-title" type="button" id="${id}-trigger" data-slot="trigger" aria-expanded="false" aria-controls="${id}-panel">

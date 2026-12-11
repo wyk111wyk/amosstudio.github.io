@@ -53,8 +53,7 @@ test('every generated public page renders the shared footer and the authorizatio
     }
     const home = path === 'index.html';
     const prefix = path.includes('/') ? '../' : './';
-    const quote = path === 'amostime/amostime.html'
-      ? content.details.find(app => app.path === path)?.quote : undefined;
+    const quote = content.details.find(app => app.path === path && app.presentation === 'standard')?.quote;
     assert.deepEqual(footers, [footer(prefix, { home, quote })], path);
     const legal = footers[0].match(/<div class="footer-legal">([\s\S]*?)<\/div>/)[1];
     assert.match(legal, new RegExp(`Copyright © 2021-${home ? '2025' : '2026'} Amos系列应用介绍`));

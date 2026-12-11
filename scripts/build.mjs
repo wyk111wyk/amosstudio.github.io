@@ -7,6 +7,7 @@ import { baseLayout, canonicalFor } from '../src/layouts/base.mjs';
 import { escapeHtml, siteUrl } from '../src/components/html.mjs';
 import { appPage } from '../src/pages/app.mjs';
 import { amosTimePage } from '../src/pages/amos-time.mjs';
+import { amosReviewPage } from '../src/pages/amos-review.mjs';
 import { siteHudToast } from '../src/components/studio-v133.mjs';
 import { assessmentPage } from '../src/pages/assessment.mjs';
 import { articlePage } from '../src/pages/article.mjs';
@@ -38,6 +39,7 @@ await Promise.all([
   cp(join(root, 'src/styles/tokens.css'), join(dist, 'css/tokens.css')),
   cp(join(root, 'src/pages/home.css'), join(dist, 'css/home.css')),
   cp(join(root, 'src/pages/app.css'), join(dist, 'css/app.css')),
+  cp(join(root, 'src/pages/amos-review.css'), join(dist, 'css/amos-review.css')),
   cp(join(root, 'src/components/content-cards.css'), join(dist, 'css/content-cards.css')),
   cp(join(root, 'src/components/media-carousel-interactions.mjs'), join(dist, 'js/media-carousel-interactions.mjs')),
   cp(join(root, 'src/components/detail-accordion-interactions.mjs'), join(dist, 'js/detail-accordion-interactions.mjs')),
@@ -89,16 +91,19 @@ await emitPage({
 for (const app of apps.details) {
   const prefix = app.path.includes('/') ? '../' : './';
   const isTime = app.path === 'amostime/amostime.html';
+  const isReview = app.path === 'amosreview.html';
+  const related = apps.details.filter(other => other.path !== app.path);
   await emitPage({
     path: app.path,
     brand: app.brand,
     title: app.name,
     description: app.description,
-    body: isTime ? amosTimePage(app, prefix) : appPage(app, prefix, apps.details.filter(other => other.path !== app.path)),
-    className: isTime ? 'amos-time' : undefined,
-    stylesheet: isTime ? 'studio-v133.css' : app.hero.variant === 'product' ? 'app.css' : undefined,
-    script: isTime ? 'studio-v133-interactions.mjs' : app.presentation === 'standard' ? 'detail-interactions.mjs' : undefined,
-    hud: isTime ? siteHudToast() : undefined,
+    body: isTime ? amosTimePage(app, prefix) : isReview ? amosReviewPage(app, prefix, related) : appPage(app, prefix, related),
+    // The approved v1.3.3 stylesheet still uses the original Time page scope.
+    className: isTime ? 'amos-time' : isReview ? 'amos-time amos-review' : undefined,
+    stylesheet: isTime ? 'studio-v133.css' : isReview ? 'amos-review.css' : app.hero.variant === 'product' ? 'app.css' : undefined,
+    script: isTime || isReview ? 'studio-v133-interactions.mjs' : app.presentation === 'standard' ? 'detail-interactions.mjs' : undefined,
+    hud: isTime || isReview ? siteHudToast() : undefined,
     footerQuote: app.presentation === 'standard' ? app.quote : undefined,
   });
 }

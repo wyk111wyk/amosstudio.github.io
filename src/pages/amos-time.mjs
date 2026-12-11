@@ -1,16 +1,4 @@
-import { escapeHtml, textWithBreaks } from '../components/html.mjs';
-import { faqAccordion, imageLightbox, mediaCard, productHero, sectionHeading } from '../components/studio-v133.mjs';
-
-function cardCopy(id, items, subtitle) {
-  if (items.some(item => item.label)) {
-    const paragraphs = items.filter(item => item.type === 'paragraph');
-    const uses = items.filter(item => item.type === 'item');
-    return `${paragraphs.map(({ text }) => `<p class="card-copy">${textWithBreaks(text)}</p>`).join('')}
-      <ul class="card-copy">${uses.map(({ label, text }) => `<li><strong>${escapeHtml(label)}</strong> ${textWithBreaks(text)}</li>`).join('')}</ul>`;
-  }
-  const copy = [subtitle, ...items.map(({ text }) => text)].filter(Boolean).join('\n');
-  return `<p class="card-copy" id="${id}-copy">${textWithBreaks(copy)}</p>`;
-}
+import { cardCopy, faqAccordion, imageLightbox, mediaCard, productHero, sectionHeading } from '../components/studio-v133.mjs';
 
 export function amosTimePage(app, prefix) {
   const [heading, ...sections] = app.sections;

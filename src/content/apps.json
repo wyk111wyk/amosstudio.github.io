@@ -909,106 +909,211 @@
       "name": "Amos评论集",
       "description": "小组件查看App Store的用户评论",
       "hero": {
+        "variant": "product",
         "tagline": "小组件查看App Store的用户评论",
         "paragraphs": [
-          "通过自动抓取和更新用户在AppStore官方渠道的留言，第一时间进行反馈的处理、了解用户对应用的真实想法、将应用的设计思路和用户的真实使用相结合。也可以通过实时了解同类型应用或头部应用的用户评价，了解市场的需求变化，更好的满足用户需求。对于媒体、市场和开发人员都是很实用的小工具。"
+          "自动抓取并更新 App Store 官方渠道的用户评论。",
+          "把关注的评论放进桌面小组件，第一时间查看用户反馈。"
         ],
+        "summary": "把关注的 App Store 评论放进桌面小组件，第一时间查看用户反馈。",
         "images": [
           {
             "file": "Device Combine AmosReview.webp",
             "width": 1140,
-            "height": 589
+            "height": 589,
+            "alt": "Amos评论集的应用与桌面小组件展示"
           }
         ],
-        "links": [],
-        "summary": "把关注的 App Store 评论放进桌面小组件，随手查看用户反馈。"
+        "links": [
+          {
+            "href": "#app-features",
+            "label": "了解应用"
+          }
+        ],
+        "icon": {
+          "file": "icon_AmosReviews.webp",
+          "alt": "Amos评论集应用图标",
+          "width": 512,
+          "height": 512
+        }
       },
       "sections": [
         {
+          "id": "app-features",
+          "component": "text-grid",
           "title": "核心功能",
-          "text": [],
-          "images": [],
-          "links": []
+          "cards": [
+            {
+              "title": "小组件查看评论",
+              "text": [
+                {
+                  "type": "paragraph",
+                  "text": "在桌面上查看已经上架的应用评论。"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "先在 Amos评论集里关注应用，再用桌面小组件查看 App Store 用户留言。"
+                },
+                {
+                  "type": "item",
+                  "label": "添加应用",
+                  "text": "关注你想跟进的应用。"
+                },
+                {
+                  "type": "item",
+                  "label": "桌面查看",
+                  "text": "在小组件里及时查看评论。"
+                }
+              ]
+            },
+            {
+              "title": "多应用小组件",
+              "text": [
+                {
+                  "type": "paragraph",
+                  "text": "一个小组件可以显示多个应用的评论。"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "把几个关注的应用放进同一个桌面小组件。"
+                },
+                {
+                  "type": "item",
+                  "label": "多个应用",
+                  "text": "选择要关注的应用。"
+                },
+                {
+                  "type": "item",
+                  "label": "同屏查看",
+                  "text": "在一个小组件里查看这些应用的评论。"
+                }
+              ]
+            },
+            {
+              "title": "星级与版本筛选",
+              "text": [
+                {
+                  "type": "paragraph",
+                  "text": "按星级或应用版本查看评论。"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "筛出你关心的评分或版本，集中阅读对应的用户反馈。"
+                },
+                {
+                  "type": "item",
+                  "label": "星级筛选",
+                  "text": "按评论星级查看。"
+                },
+                {
+                  "type": "item",
+                  "label": "版本筛选",
+                  "text": "按应用版本查看。"
+                }
+              ]
+            },
+            {
+              "title": "切换评论地区",
+              "text": [
+                {
+                  "type": "paragraph",
+                  "text": "查看不同国家和地区的 App Store 评论。"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "在应用详情底部切换国家或地区，再查看该地区的留言。"
+                },
+                {
+                  "type": "item",
+                  "label": "选择地区",
+                  "text": "在详情页底部切换。"
+                },
+                {
+                  "type": "item",
+                  "label": "查看留言",
+                  "text": "阅读所选国家或地区的评论。"
+                }
+              ]
+            }
+          ]
         },
         {
-          "title": "小组件查看评论",
-          "text": [
-            {
-              "type": "paragraph",
-              "text": "关注已上架的应用，在桌面及时查看不同国家和地区的 App Store 评论。"
-            },
-            {
-              "type": "item",
-              "text": "一个小组件显示多个应用"
-            },
-            {
-              "type": "item",
-              "text": "按星级和版本筛选"
-            },
-            {
-              "type": "item",
-              "text": "切换评论地区"
-            }
-          ],
-          "images": [
-            {
-              "file": "widget.webp",
-              "width": 340,
-              "height": 520
-            }
-          ],
-          "links": []
-        },
-        {
+          "id": "unique-features",
+          "component": "media-grid",
           "title": "独有特性",
-          "text": [],
-          "images": [],
-          "links": []
+          "cards": [
+            {
+              "title": "评论列表",
+              "text": [
+                {
+                  "type": "paragraph",
+                  "text": "把应用评论集中列出。"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "打开评论列表即可快速扫读最新留言。"
+                },
+                {
+                  "type": "item",
+                  "label": "集中阅读",
+                  "text": "在列表里查看该应用的评论。"
+                },
+                {
+                  "type": "item",
+                  "label": "最新留言",
+                  "text": "快速看到近期的用户反馈。"
+                }
+              ],
+              "image": {
+                "file": "Simple.webp",
+                "width": 325,
+                "height": 325,
+                "alt": "评论列表功能图标"
+              }
+            },
+            {
+              "title": "多尺寸小组件",
+              "text": [
+                {
+                  "type": "paragraph",
+                  "text": "按桌面空间选择小组件尺寸。"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "多尺寸组件让你按桌面布局摆放评论小组件。"
+                },
+                {
+                  "type": "item",
+                  "label": "选择尺寸",
+                  "text": "挑选适合留出空间的尺寸。"
+                },
+                {
+                  "type": "item",
+                  "label": "桌面摆放",
+                  "text": "把选好的小组件添加到桌面。"
+                }
+              ],
+              "image": {
+                "file": "Uniform.webp",
+                "width": 320,
+                "height": 318,
+                "alt": "多尺寸小组件功能图标"
+              }
+            }
+          ]
         },
         {
-          "title": "评论列表",
-          "text": [
-            {
-              "type": "paragraph",
-              "text": "将应用评论集中呈现，可以快速扫读最新留言。"
-            }
-          ],
-          "images": [
-            {
-              "file": "Simple.webp",
-              "width": 106,
-              "height": 106
-            }
-          ],
-          "links": []
-        },
-        {
-          "title": "多尺寸小组件",
-          "text": [
-            {
-              "type": "paragraph",
-              "text": "按桌面空间选择合适的小组件尺寸。"
-            }
-          ],
-          "images": [
-            {
-              "file": "Uniform.webp",
-              "width": 106,
-              "height": 106
-            }
-          ],
-          "links": []
-        },
-        {
+          "id": "app-faq",
+          "component": "faq",
           "title": "常见问题",
           "questions": [
             {
-              "question": "如何获取应用ID？",
-              "answer": "目前添加应用需要搜索应用的ID，只要打开App Store搜索到该应用，然后点击分享，在列表内找到App评论集的图标点击后就可以自动获取该应用的ID。复制到软件内搜索即可。\n更新后会完善应用搜索的功能。"
+              "question": "如何获取应用 ID？",
+              "answer": "在 App Store 找到要添加的应用，点「分享」，再选择「Amos评论集」图标获取应用 ID。复制 ID，回到 Amos评论集粘贴并搜索。"
             },
             {
               "question": "如何切换应用的评论地区？",
-              "answer": "在应用页面的左上角点击应用切换列表，选择应用后点击查看详情。在详情页面拉到最下方即可切换不同的国家地区。"
+              "answer": "点应用页面左上角的应用切换列表，选择应用后查看详情。在详情页底部选择要查看的国家或地区。"
             }
           ],
           "links": [
@@ -1018,7 +1123,43 @@
             }
           ]
         }
-      ]
+      ],
+      "presentation": "standard",
+      "about": {
+        "title": "关于Amos评论集",
+        "card": {
+          "title": "从用户反馈了解需求",
+          "text": [
+            {
+              "type": "paragraph",
+              "text": "Amos评论集面向开发、市场和媒体人员。"
+            },
+            {
+              "type": "paragraph",
+              "text": "既可以跟进自己应用的反馈，也可以观察同类或头部应用的评论。"
+            },
+            {
+              "type": "item",
+              "label": "跟进反馈",
+              "text": "及时处理评论，了解用户的真实想法。"
+            },
+            {
+              "type": "item",
+              "label": "改进设计",
+              "text": "结合实际使用反馈，调整应用设计。"
+            },
+            {
+              "type": "item",
+              "label": "观察市场",
+              "text": "跟进同类或头部应用的评价，了解需求变化，让产品更贴近用户。"
+            }
+          ]
+        }
+      },
+      "quote": {
+        "text": "The people who are crazy enough to think they can change the world are the ones who do.",
+        "author": "Steve Jobs"
+      }
     },
     {
       "path": "simple-amosvoice.html",

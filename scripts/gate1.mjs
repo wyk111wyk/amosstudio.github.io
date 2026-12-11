@@ -72,10 +72,27 @@ const routes = [
     controls: '.button, [data-component="ActionButtonGroup"] .action',
     disclosureControls: '.accordion-trigger',
   },
+  {
+    path: '/amosreview.html', brand: 'review',
+    required: [
+      '[data-component="PageHeroBanner"][data-variant="product"] h1',
+      '#header .product-media img', '#header .hero-subtitle + .hero-lead',
+      '#about-review [data-variant="full-row-note"]',
+      '#app-features [data-component="SectionHeader"]',
+      '#app-features [data-component="TextInfoCard"][data-variant="grid-short"]',
+      '#unique-features [data-component="MediaCarouselCard"][data-variant="vertical"] img',
+      '#app-faq [data-component="DetailAccordion"][data-variant="faq"] .accordion-trigger',
+      'footer .footer-shell > #quote:first-child blockquote',
+    ],
+    grids: ['[data-grid="app-features"]', '[data-grid="unique-features"]'],
+    toolbars: ['#header .action-group', '#app-faq .action-group', '#other-apps .action-group'],
+    controls: '.button, [data-component="ActionButtonGroup"] .action',
+    primaryControl: '#header .action.primary',
+    disclosureControls: '.accordion-trigger',
+  },
   ...Object.entries({
     '/amospoem.html': 'poem',
     '/amoschat.html': 'chat',
-    '/amosreview.html': 'review',
     '/simple-amosvoice.html': 'voice',
   }).map(([path, brand]) => ({
     path, brand, required: ['.app-hero h1', '.app-hero .app-media img', '.app-feature'], toolbars: ['.app-hero .actions'],
@@ -112,7 +129,7 @@ const brandColors = {
   },
   review: {
     light: ['#006b72', '#00747c', '#0e373b', '#005d63'],
-    dark: ['#7ce8ee', '#00747c', '#d9f7f8', '#05858e'],
+    dark: ['#7ce8ee', '#00747c', '#d9f7f8', '#05818a'],
   },
 };
 
@@ -148,7 +165,7 @@ async function inspectBrand(page, route, theme) {
     actual,
   }];
   if (theme === 'dark' && (brand === 'voice' || brand === 'review')) {
-    const button = page.locator('.app-hero .button-primary').first();
+    const button = page.locator(route.primaryControl ?? '.app-hero .button-primary').first();
     await button.hover();
     const actual = await button.evaluate(element => {
       const style = getComputedStyle(element);

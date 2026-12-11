@@ -1,0 +1,6 @@
+@import "./studio-v133.css";
+
+.amos-review #app-faq > .action-group { margin-block-start: var(--card-gap); }
+
+/* Keep the shared dark-theme primary hover contrast on the v1.3.3 action. */
+[data-theme="dark"] .amos-review .action.primary:hover { color: var(--on-button-hover); }
