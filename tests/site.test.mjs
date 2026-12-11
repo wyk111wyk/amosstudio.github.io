@@ -366,10 +366,10 @@ test('AK23 agreement, behavior rules and FAQ agree on age boundaries for verific
 
 test('Amos时间志 uses the approved card forms and drops the retired affordances', () => {
   const body = html['amostime/amostime.html'];
-  assert.match(body, /<article class="content-card note-card" id="app-introduction" data-component="TextInfoCard" data-variant="full-row-note" data-full-row>/);
-  assert.match(body, /id="app-introduction"[\s\S]*<strong>设置主要项目和计划时间，通过执行进行记录，在结束后回溯并改进。<\/strong>/);
-  const tiles = [...body.matchAll(/<article class="content-card media-tile" id="unique-features-\d" data-component="MediaCarouselCard" data-variant="vertical"[^>]*>[\s\S]*?<img src="[^"]*img\/(check|share|recordnote|sync)\.webp"/g)];
-  assert.deepEqual(tiles.map(([, asset]) => asset), ['check', 'share', 'recordnote', 'sync']);
+  assert.match(body, /<p class="hero-subtitle">[^<]+<\/p>\s*<p class="hero-lead">[^<]+<\/p>\s*<p class="hero-lead">[^<]+<strong>设置主要项目和计划时间，通过执行进行记录，在结束后回溯并改进。<\/strong>[^<]+<\/p>\s*<div class="group action-group"/);
+  assert.doesNotMatch(body, /id="app-introduction"|data-component="TextInfoCard"|media-copy-toggle|展开全文|收起/);
+  const tiles = [...body.matchAll(/<article class="content-card media-tile" id="unique-features-\d" data-component="MediaCarouselCard" data-variant="vertical"[^>]*>[\s\S]*?<img src="[^"]*img\/(check|share|recordnote|sync)\.webp"[^>]*width="53" height="(\d+)"/g)];
+  assert.deepEqual(tiles.map(([, asset, height]) => [asset, height]), [['check', '52'], ['share', '50'], ['recordnote', '48'], ['sync', '45']]);
   assert.deepEqual([...body.matchAll(/id="unique-features-\d-title">([^<]+)</g)].map(([, title]) => title),
     ['丰富的时间记录方式', '数据可导出&amp;URL Scheme', '富文本日记', '同步和备份']);
   const firstCardCopy = body.match(/<p class="card-copy" id="unique-features-1-copy">([^<]+)<\/p>/)?.[1];
@@ -383,5 +383,5 @@ test('Amos时间志 uses the approved card forms and drops the retired affordanc
     assert.ok(body.includes(`data-component="${component}"`), component);
   }
   assert.doesNotMatch(body, /查看更多|review-more|返回顶部|back-to-top|related-apps|继续探索其他应用/);
-  assert.match(body, /<footer class="site-footer"[\s\S]*<figure id="quote" class="footer-quote">[\s\S]*Steve Jobs[\s\S]*<\/footer>/);
+  assert.match(body, /<footer class="site-footer"[^>]*>\s*<div class="footer-shell">\s*<figure id="quote" class="footer-quote">[\s\S]*Steve Jobs<\/figcaption>\s*<\/figure>\s*<div class="footer-main">[\s\S]*<div class="footer-legal">/);
 });

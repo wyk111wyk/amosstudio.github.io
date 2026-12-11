@@ -306,8 +306,8 @@
               "images": [
                 {
                   "file": "check.webp",
-                  "width": 106,
-                  "height": 104,
+                  "width": 53,
+                  "height": 52,
                   "alt": ""
                 }
               ]
@@ -323,8 +323,8 @@
               "images": [
                 {
                   "file": "share.webp",
-                  "width": 106,
-                  "height": 99,
+                  "width": 53,
+                  "height": 50,
                   "alt": ""
                 }
               ]
@@ -340,8 +340,8 @@
               "images": [
                 {
                   "file": "recordnote.webp",
-                  "width": 106,
-                  "height": 96,
+                  "width": 53,
+                  "height": 48,
                   "alt": ""
                 }
               ]
@@ -357,8 +357,8 @@
               "images": [
                 {
                   "file": "sync.webp",
-                  "width": 106,
-                  "height": 90,
+                  "width": 53,
+                  "height": 45,
                   "alt": ""
                 }
               ]

@@ -1,29 +1,5 @@
 import './site.mjs';
 
-for (const toggle of document.querySelectorAll('.media-copy-toggle')) {
-  const copy = toggle.closest('.media-copy');
-  const content = document.getElementById(toggle.getAttribute('aria-controls'));
-  function setExpanded(expanded) {
-    copy.toggleAttribute('data-expanded', expanded);
-    toggle.setAttribute('aria-expanded', String(expanded));
-    toggle.textContent = expanded ? '收起' : '展开全文';
-  }
-  function fitCopy() {
-    const style = getComputedStyle(content);
-    const limit = parseFloat(style.lineHeight) * Number(style.getPropertyValue('--copy-lines'));
-    const expanded = copy.hasAttribute('data-expanded');
-    const overflow = content.scrollHeight > (expanded ? limit : content.clientHeight) + 1;
-    toggle.hidden = !overflow;
-    if (expanded && !overflow) setExpanded(false);
-  }
-  setExpanded(false);
-  toggle.addEventListener('click', () => {
-    setExpanded(!copy.hasAttribute('data-expanded'));
-    fitCopy();
-  });
-  new ResizeObserver(fitCopy).observe(content);
-}
-
 const faq = document.querySelector('[data-component="DetailAccordion"]');
 const triggers = [...faq.querySelectorAll('.accordion-trigger')];
 for (const trigger of triggers) {

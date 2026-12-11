@@ -17,6 +17,18 @@ function imageTrigger(prefix, media, label, eager = false) {
   </button>`;
 }
 
+function heroLead({ paragraphs, emphasis }) {
+  return paragraphs.flatMap(paragraph => paragraph.split('\n')).map(paragraph => {
+    const index = emphasis ? paragraph.indexOf(emphasis) : -1;
+    const copy = index < 0 ? escapeHtml(paragraph) : [
+      escapeHtml(paragraph.slice(0, index)),
+      `<strong>${escapeHtml(emphasis)}</strong>`,
+      escapeHtml(paragraph.slice(index + emphasis.length)),
+    ].join('');
+    return `<p class="hero-lead">${copy}</p>`;
+  }).join('\n      ');
+}
+
 export function productHero(app, prefix) {
   const { hero, name } = app;
   const links = hero.links.length ? hero.links : [{ href: '#app-features', label: '了解应用' }];
@@ -25,6 +37,7 @@ export function productHero(app, prefix) {
       <div class="app-mark">${image(prefix, hero.icon.file, hero.icon.alt, { ...hero.icon, eager: true })}</div>
       <h1 class="hero-title" id="product-title">${escapeHtml(name)}</h1>
       <p class="hero-subtitle">${escapeHtml(hero.tagline)}</p>
+      ${heroLead(hero)}
       ${actionButtonGroup(links.map(link => ({ ...link, primary: true })), name)}
     </div>
     <figure class="hero-media product-media">
@@ -37,23 +50,14 @@ export function sectionHeading(title, id) {
   return `<header class="section-header" data-component="SectionHeader"><h2 id="${id}">${escapeHtml(title)}</h2></header>`;
 }
 
-export function fullRowNote(id, body) {
-  return `<article class="content-card note-card" id="${id}" data-component="TextInfoCard" data-variant="full-row-note" data-full-row>
-    ${body}
-  </article>`;
-}
-
-export function mediaCard({ id, title, copy, media, prefix, variant }) {
+export function mediaCard({ id, title, copy, media, prefix, variant, icon = false }) {
   const split = variant === 'split';
   const carousel = `<div class="carousel${split ? ' split-media' : ''}" role="group" aria-label="${escapeHtml(title)}图片轮播">
-    <div class="carousel-stage">${imageTrigger(prefix, media, '放大图片 · ' + title)}</div>
+    <div class="carousel-stage"${icon ? ' data-media-size="icon"' : ''}>${imageTrigger(prefix, media, '放大图片 · ' + title)}</div>
   </div>`;
   const body = `<div class="${split ? 'split-copy' : 'tile-copy'}">
     <div class="heading-row"><h3 id="${id}-title">${escapeHtml(title)}</h3></div>
-    <div class="media-copy" data-expanded>
-      ${copy}
-      <button class="inline-expand-link media-copy-toggle" type="button" aria-controls="${id}-copy" aria-expanded="true" hidden>展开全文</button>
-    </div>
+    <div class="media-copy">${copy}</div>
   </div>`;
   return `<article class="content-card ${split ? 'media-split' : 'media-tile'}" id="${id}" data-component="MediaCarouselCard" data-variant="${variant}" aria-labelledby="${id}-title"${split ? ' data-full-row' : ''}>
     ${split ? body + carousel : carousel + body}

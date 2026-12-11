@@ -6,7 +6,7 @@ const newTab = 'target="_blank" rel="noopener"';
 
 export function footer(prefix, { home = false, quote } = {}) {
   return `<footer class="site-footer" data-site-footer${home ? ' id="about"' : ''}>
-    <div class="footer-shell">
+    <div class="footer-shell">${quote ? '\n      ' + quoteBlock({ ...quote, className: 'footer-quote' }) : ''}
       <div class="footer-main">
         ${image(prefix, 'Logo-White.webp', 'Logo White', { width: 160, height: 33 })}
         <nav aria-label="关于">
@@ -32,8 +32,7 @@ export function footer(prefix, { home = false, quote } = {}) {
           </div>
         </nav>
       </div>
-      ${quote ? quoteBlock({ ...quote, className: 'footer-quote' }) : ''}
-      <div class="footer-legal">
+      ${quote ? '' : '\n      '}<div class="footer-legal">
         <p>Copyright © 2021-${home ? '2025' : '2026'} Amos系列应用介绍</p>
         <a href="https://beian.miit.gov.cn"${home ? ' ' + newTab : ''}>浙ICP备2023033227号-6</a>
         <a href="https://beian.mps.gov.cn/#/query/webSearch?code=33068102000965"${home ? ' target="_blank" rel="noreferrer"' : ''}>浙公网安备33068102000965</a>
