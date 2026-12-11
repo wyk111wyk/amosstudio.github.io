@@ -248,7 +248,7 @@ test('assessment code loads only on the self-assessment page and promotional pag
   assert.equal([...html['amospoem.html'].matchAll(/class="card app-feature split-feature/g)].length, 9);
   assert.match(html['amoschat.html'], /gallery-showcase/);
   assert.match(html['simple-amosvoice.html'], /gallery-showcase/);
-  assert.match(html['amostime/amostime.html'], /<details class="card">\s*<summary>适合什么样的用户？/);
+  assert.match(html['amostime/amostime.html'], /class="accordion-title">适合什么样的用户？<\/span>/);
 });
 
 test('every assessment select shares the scoped arrow control and padding token', async () => {
@@ -366,14 +366,22 @@ test('AK23 agreement, behavior rules and FAQ agree on age boundaries for verific
 
 test('Amos时间志 uses the approved card forms and drops the retired affordances', () => {
   const body = html['amostime/amostime.html'];
-  assert.match(body, /<section class="card content-card text-info-card" id="app-introduction" data-component="TextInfoCard" data-variant="full-row-note" data-full-row>/);
+  assert.match(body, /<article class="content-card note-card" id="app-introduction" data-component="TextInfoCard" data-variant="full-row-note" data-full-row>/);
   assert.match(body, /id="app-introduction"[\s\S]*<strong>设置主要项目和计划时间，通过执行进行记录，在结束后回溯并改进。<\/strong>/);
-  const tiles = [...body.matchAll(/<article class="content-card media-tile" data-component="MediaCarouselCard" data-variant="vertical" aria-labelledby="unique-features-\d-title">\s*<img src="[^"]*img\/(check|share|recordnote|sync)\.webp"[^>]*>\s*<div class="tile-copy">/g)];
-  assert.equal(tiles.length, 4);
-  assert.deepEqual([...body.matchAll(/id="unique-features-\d-title" class="content-card-title">([^<]+)</g)].map(([, title]) => title),
+  const tiles = [...body.matchAll(/<article class="content-card media-tile" id="unique-features-\d" data-component="MediaCarouselCard" data-variant="vertical"[^>]*>[\s\S]*?<img src="[^"]*img\/(check|share|recordnote|sync)\.webp"/g)];
+  assert.deepEqual(tiles.map(([, asset]) => asset), ['check', 'share', 'recordnote', 'sync']);
+  assert.deepEqual([...body.matchAll(/id="unique-features-\d-title">([^<]+)</g)].map(([, title]) => title),
     ['丰富的时间记录方式', '数据可导出&amp;URL Scheme', '富文本日记', '同步和备份']);
-  assert.equal([...body.matchAll(/<details class="card">/g)].length, 3);
-  assert.equal([...body.matchAll(/<details[^>]*\sopen(?:=|\s|>)/g)].length, 0);
+  const firstCardCopy = body.match(/<p class="card-copy" id="unique-features-1-copy">([^<]+)<\/p>/)?.[1];
+  assert.ok(firstCardCopy);
+  for (const item of ['番茄钟后会自动记录', '手动添加', '运动和正念记录', '快捷计时卡片', 'Apple Watch',
+    'Siri 快捷指令计时', '自动获取电影时长']) assert.ok(firstCardCopy.includes(item), item);
+  assert.match(body, /data-component="DetailAccordion" data-variant="faq"/);
+  assert.equal([...body.matchAll(/class="accordion-trigger[^>]+aria-expanded="false"/g)].length, 3);
+  assert.equal([...body.matchAll(/id="time-faq-\d-panel" data-slot="panel" hidden/g)].length, 3);
+  for (const component of ['PageHeroBanner', 'SectionHeader', 'ActionButtonGroup', 'SiteHudToast', 'ImageLightbox']) {
+    assert.ok(body.includes(`data-component="${component}"`), component);
+  }
   assert.doesNotMatch(body, /查看更多|review-more|返回顶部|back-to-top|related-apps|继续探索其他应用/);
   assert.match(body, /<footer class="site-footer"[\s\S]*<figure id="quote" class="footer-quote">[\s\S]*Steve Jobs[\s\S]*<\/footer>/);
 });

@@ -1,0 +1,629 @@
+/* Amos Studio approved component library v1.3.3.
+   Component rules and end-of-source corrections are scoped to this consumer.
+   The layout's existing HUD styles yield to the finalized HUD on this route. */
+@import "./studio-v133-tokens.css";
+
+@layer components {
+  .amos-time .site-hud { all: revert-layer; }
+}
+
+html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavior:none }
+
+/* page-hero-banner.html · v1.3.3 */
+@scope (.amos-time) {
+  .shell { width:min(calc(100% - 3rem), 76rem); margin-inline:auto }
+  .icon-library { position:absolute; inline-size:0; block-size:0; overflow:hidden }
+  .group { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+  .action {padding-inline:.68rem }
+  .group {display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+  .group.center {justify-content:center }
+  .action {
+    --radius:var(--radius-control);
+    --edge:1px;
+    --weight:var(--fw-button-label);
+    --fill:var(--surface);
+    --hover:var(--wash);
+    --active:color-mix(in srgb,var(--wash) 88%,var(--accent));
+    --ink:var(--text);
+    --line:var(--border);
+    --ring:var(--focus);
+    appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:.375rem;
+    min-width:44px; max-width:100%; height:46px; padding:0 .875rem;
+    border:var(--edge) solid var(--line); border-radius:var(--radius-control); background:var(--fill);
+    color:var(--ink); font:var(--fw-button-label) var(--fs-button-label)/var(--lh-button-label) system-ui,-apple-system,"PingFang SC",sans-serif;
+    text-align:center; text-decoration:none; white-space:nowrap; vertical-align:middle;
+  }
+  button.action:not(:disabled) {cursor:pointer }
+  .live {transition:background-color 130ms,border-color 130ms,box-shadow 130ms }
+  .action > svg,.copy-face svg {flex:none; width:1.05rem; height:1.05rem }
+  .action.store > svg {width:1.3rem; height:1.3rem }
+  .action .label {white-space:nowrap }
+  .primary,.store {--ink:var(--white); --line:color-mix(in srgb,var(--fill) 85%,var(--text)) }
+  .primary {--fill:var(--button); --hover:var(--button-hover); --active:color-mix(in srgb,var(--button) 76%,var(--black)) }
+  .store {--fill:var(--app); --hover:var(--app-hover); --active:var(--app-active); --ring:var(--app-focus) }
+  .secondary {--ink:var(--accent) }
+  .action:is(.is-hover,.live:hover:not(:disabled):not(.is-copied)) {background:var(--hover) }
+  .action:is(.is-active,.live:active:not(:disabled):not(.is-copied)) {background:var(--active) }
+  .action:is(.is-focus,:focus-visible) {outline:2px solid var(--ring); outline-offset:3px }
+  .action:disabled {--fill:var(--disabled); --line:var(--border); --ink:var(--quiet); cursor:not-allowed }
+  .action.is-copied,.control[aria-pressed=true] {--fill:var(--wash); --ink:var(--accent); --line:var(--accent) }
+  .action:not(:disabled):is(.is-active,.live:active) {transform:scale(.985) }
+  .hero {
+    width:100%;
+    display:grid;
+    grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+    align-items:center;
+    gap:clamp(1.25rem, 3.6vw, 3.25rem);
+    padding:clamp(1rem, 2.85vw, 2.625rem);
+    border:1px solid var(--border);
+    border-radius:var(--radius-card);
+    background:var(--surface);
+    font:var(--fw-card-body) var(--fs-card-body)/var(--lh-card-body) system-ui,-apple-system,"PingFang SC",sans-serif;
+    box-shadow:0 4px 14px rgb(15 33 38 / .045);
+  }
+  .hero-copy { min-width:0 }
+  .brand-lockup-row,.app-mark { display:block }
+  h1, .hero-title { margin-block-start:1.15rem; font-size:var(--fs-page-title); line-height:var(--lh-page-title); letter-spacing:var(--ls-page-title); font-weight:var(--fw-page-title); text-wrap:balance }
+  .hero-lead { margin-block-start:.85rem; max-width:68ch; font-size:var(--fs-section-subtitle); font-weight:var(--fw-section-subtitle); line-height:var(--lh-section-subtitle) }
+  .hero-subtitle { margin-block-start:.5rem; max-width:68ch; color:var(--muted); line-height:var(--lh-section-subtitle) }
+  .hero-meta { margin-block-start:1.1rem; color:var(--muted); font-size:var(--fs-meta-label); font-variant-numeric:tabular-nums; font-weight:var(--fw-meta-label); line-height:var(--lh-meta-label); }
+  .hero .group { margin-block-start:1.35rem }
+  .hero-media { min-width:0; aspect-ratio:16/10; border-radius:var(--radius-card); background:var(--wash) }
+  .product-media {
+    background:radial-gradient(ellipse at 50% 35%, var(--surface), transparent 83%), var(--wash);
+  }
+  .product-media .image-lightbox-trigger {
+    padding:clamp(.8rem, 2vw, 1.75rem);
+  }
+  .product-media img { object-fit:contain }
+  .app-mark img { display:block; width:44px; height:44px; border-radius:var(--radius-control) }
+  @media (width < 1024px) {
+    .brand-lockup-row, .app-mark { display:none }
+    h1, .hero-title { margin-block-start:0 }
+  }
+  @media (width < 768px) {
+    .hero { grid-template-columns:minmax(0,1fr); gap:1rem }
+    .hero-media { order:-1 }
+    .hero .group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+    .hero .action { width:100%; min-width:0; justify-content:safe center; padding-inline:.65rem }
+    .hero .action > .label,.hero .copy-face { flex:none }
+    .hero .action:only-child,
+      .hero .action:first-child:nth-last-child(3),
+      .hero .group[data-stack-actions] > .action { grid-column:1 / -1 }
+    .hero .group[data-stack-actions] .action,
+      .hero .group[data-stack-actions] .label { white-space:normal; overflow-wrap:anywhere }
+    .hero .group[data-stack-actions] .action { min-height:46px; height:auto; padding-block:6px }
+    .hero .group[data-stack-actions] :is(.action,.copy-face,.copy-face > span,.label) { min-width:0 }
+    .hero .group[data-stack-actions] :is(.action > .label,.copy-face) { flex:0 1 auto }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .live,.site-hud .hud-pill,.site-hud[data-open] .hud-pill,.site-hud[data-open][data-replacing] .hud-pill { transition:none }
+  }
+  .image-lightbox-trigger {
+    appearance:none;
+    position:relative;
+    display:block;
+    width:100%;
+    height:100%;
+    padding:0;
+    border:0;
+    border-radius:inherit;
+    background:transparent;
+    color:var(--white);
+    cursor:zoom-in;
+  }
+  .image-lightbox-trigger::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    border:1px solid var(--border, var(--lightbox-trigger-outline));
+    border-radius:inherit;
+    pointer-events:none;
+  }
+  .image-lightbox-trigger img { display:block; width:100%; height:100%; border-radius:inherit }
+  .image-lightbox-trigger:focus-visible { outline:3px solid var(--focus, var(--review-focus)); outline-offset:3px }
+  .image-lightbox-trigger__badge {
+    position:absolute;
+    inset-block-start:8px;
+    inset-inline-end:8px;
+    display:grid;
+    place-items:center;
+    width:32px;
+    height:32px;
+    border-radius:50%;
+    background:var(--lightbox-badge);
+    pointer-events:none;
+  }
+  .image-lightbox-trigger__badge svg,.image-lightbox__button svg { width:20px; height:20px; display:block }
+  body:has(.image-lightbox[open]) { padding-inline-end:var(--image-lightbox-scrollbar, 0px) }
+  .image-lightbox {
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    max-width:none;
+    max-height:none;
+    margin:0;
+    padding:max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    border:0;
+    background:var(--lightbox-background);
+    color:var(--lightbox-text);
+    overflow:hidden;
+    overscroll-behavior:contain;
+  }
+  .image-lightbox[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:10px }
+  .image-lightbox::backdrop { background:var(--lightbox-background) }
+  .image-lightbox__stage { position:relative; min-width:0; min-height:0 }
+  .image-lightbox__image {
+    position:absolute;
+    inset:0;
+    margin:auto;
+    max-width:100%;
+    max-height:100%;
+    touch-action:pinch-zoom;
+  }
+  .image-lightbox__footer {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    align-items:center;
+    justify-self:center;
+    width:min(100%, 40rem);
+    gap:clamp(8px, 2vw, 20px);
+    pointer-events:none;
+  }
+  .image-lightbox__status {
+    text-align:center;
+    font-size:var(--fs-card-body);
+    line-height:var(--lh-card-body);
+    overflow-wrap:anywhere;
+    pointer-events:auto; font-weight:var(--fw-card-body);
+  }
+  .image-lightbox__count { display:block; font-weight:var(--fw-metric-value); font-variant-numeric:tabular-nums }
+  .image-lightbox__button {
+    appearance:none;
+    width:48px;
+    height:48px;
+    padding:0;
+    border:1px solid var(--lightbox-control-border);
+    border-radius:50%;
+    background:var(--lightbox-control);
+    color:inherit;
+    cursor:pointer;
+    pointer-events:auto;
+  }
+  .image-lightbox__button:not([hidden]) { display:grid; place-items:center }
+  .image-lightbox__button:hover { background:var(--lightbox-control-hover) }
+  .image-lightbox__button:focus-visible { outline:2px solid currentColor; outline-offset:3px }
+  .image-lightbox__close { justify-self:end }
+  .image-lightbox[data-single] .image-lightbox__status { grid-column:1 / -1 }
+
+  /* v1.1.0 组件实现修正（仅改本组件 CSS，不改 DOM 结构）
+     1. 演示外壳在组件层隐藏：演示页头、归档页头、说明与徽章、自带工具条、重复的形态标题行
+     2. 容器占满父宽，去掉页面级限宽与左右留白 */
+  header:has(.header-line), header:has(.component-name), .archive-head, .review-header, .meta-badges, .archive-lead {display:none !important;}
+  .review-console, .notes, .mapping, .variant-line, .inspection-label {display:none !important;}
+  .section-title {display:none !important;}
+  header.toolbar {display:none !important;}
+  main, main.shell, .showcase, .showcase-frame {width:100%; max-width:none; margin-inline:0; padding-inline:0;}
+
+  /* v1.1.0：首屏头图的图片不显示背景 */
+  .hero-media, .product-media {background:none;}
+
+  /* ── v1.3.0 装载修正（仅本组件 CSS，DOM 不动）────────────────────────
+     1. 工具条、演示分区标题（品牌实拍 / 应用展示）、对齐参照去掉
+     2. 内部元素与图片对齐：图片尺寸不变，文字上沿贴图片上沿、按钮行下沿贴图片下沿 */
+  .preview-bar, .alignment, .alignment-guides {display:none !important;}
+  main > section > header.section-header {display:none !important;}
+  /* v1.3.1：logo 隐藏（<1024px）后按钮不再参差换行——主按钮通栏、其余各占一半 */
+  @media (width < 1024px) {
+    .hero .group {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+    .hero .action {width:100%;min-width:0;justify-content:safe center;padding-inline:.65rem;}
+    .hero .action:only-child,
+    .hero .action:first-child:nth-last-child(3) {grid-column:1 / -1;}
+  }
+  @media (width >= 768px) {
+    .hero-copy {align-self:stretch;display:flex;flex-direction:column;}
+    .hero .group {margin-block-start:auto;}
+  }
+}
+
+/* media-carousel-card.html · v1.3.3 */
+@scope (.amos-time) {
+  .image-lightbox-trigger img { display:block; width:100%; height:100%; border-radius:inherit }
+  .card-section,.card-grid,.split-copy,.tile-copy { min-width:0 }
+  .card-section :is(h2,h3)[id] { scroll-margin-block-start:1.5rem }
+  .heading-row { display:flex; align-items:center; gap:.5rem; width:fit-content; max-width:100% }
+  .heading-row > :first-child { min-width:0; overflow-wrap:anywhere }
+  .content-card .heading-copy { min-height:26px }
+  .content-card {
+    min-width:0;
+    border:1px solid var(--border);
+    border-radius:var(--radius-card);
+    background:var(--surface);
+    padding:var(--card-padding);
+    box-shadow:0 4px 14px rgb(15 33 38 / .045);
+  }
+  .content-card :is(h3,h4),.matrix-group h3,.type-card-title {
+    font:var(--fw-card-title) var(--fs-card-title)/var(--lh-card-title) var(--type-family);
+    letter-spacing:var(--ls-card-title);
+  }
+  .card-copy,.inline-expand-link {
+    font:var(--fw-inline-expand-link) var(--fs-inline-expand-link)/var(--lh-inline-expand-link) var(--type-family);
+    letter-spacing:var(--ls-inline-expand-link);
+  }
+  .card-copy { color:var(--muted); max-width:68ch; overflow-wrap:anywhere }
+  .content-card .heading-row + :is(.card-copy,.media-copy) { margin-block-start:var(--card-title-gap) }
+  :is(.note-address,.card-copy + .card-copy) { margin-block-start:var(--card-paragraph-gap) }
+  .content-card .action-group { margin-block-start:1rem }
+  .card-grid { display:grid; gap:var(--card-gap); grid-template-columns:minmax(0,1fr); align-items:stretch }
+  .card-grid + .card-grid,.matrix-group + .matrix-group { margin-block-start:var(--card-gap) }
+  .media-split {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,340px);
+    gap:clamp(1.25rem,4vw,3.5rem);
+  }
+  .split-copy,.tile-copy { display:flex; flex-direction:column }
+  .media-tile { display:flex; flex-direction:column; gap:1rem }
+  .tile-copy { flex:1 }
+  .content-card[data-component="MediaCarouselCard"] .action-group { margin-block-start:auto; padding-block-start:1rem }
+  .media-copy { --copy-lines:3 }
+  .media-copy:not([data-expanded]) > .card-copy {
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:var(--copy-lines);
+    overflow:hidden;
+  }
+  .media-copy > .card-copy { white-space:pre-line }
+  .inline-expand-link {
+    appearance:none;
+    padding:0;
+    border:0;
+    background:none;
+    color:var(--accent);
+    cursor:pointer;
+  }
+  button.inline-expand-link:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:.15em }
+  .inline-expand-link:focus-visible { outline:2px solid var(--focus); outline-offset:3px }
+  .media-copy-toggle { margin-block-start:.375rem }
+  .carousel { min-width:0 }
+  .carousel-stage {
+    position:relative;
+    min-width:0;
+    display:grid;
+    grid-template:minmax(0,1fr) / minmax(0,1fr);
+    block-size:clamp(10rem, 18vw, 15rem);
+    border-radius:var(--radius-card);
+  }
+  .split-media { align-self:start }
+  .split-media .carousel-stage { block-size:clamp(10rem, 28vw, 16rem) }
+  .carousel-stage .image-lightbox-trigger { touch-action:pan-y pinch-zoom }
+  .image-lightbox-trigger img { object-fit:contain }
+  .carousel-thumbs {
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-block-start:6px;
+  }
+  .carousel-thumb {
+    appearance:none;
+    display:grid;
+    place-items:center;
+    width:44px;
+    height:44px;
+    padding:3px;
+    background:transparent;
+    border:0;
+    border-radius:var(--radius-control);
+    cursor:pointer;
+  }
+  .carousel-thumb img { display:block; width:100%; height:38px; object-fit:contain; border-radius:var(--radius-control) }
+  .carousel-thumb[aria-pressed=true] { outline:2px solid var(--accent); outline-offset:-2px }
+  .carousel-thumb:focus-visible { outline:2px solid var(--focus); outline-offset:1px }
+  .carousel-arrow,.swipe-arrow,.carousel-count,.swipe-count {
+    background:var(--media-control);
+    backdrop-filter:blur(6px);
+    color:var(--media-ink);
+    transition:opacity 120ms ease;
+  }
+  .carousel-arrow,.swipe-arrow {
+    appearance:none;
+    position:absolute;
+    top:50%;
+    transform:translateY(-50%);
+    width:44px;
+    height:44px;
+    padding:0;
+    border:0;
+    border-radius:50%;
+    display:grid;
+    place-items:center;
+    cursor:pointer;
+  }
+  .carousel-arrow svg,.swipe-arrow svg { display:block; width:22px; height:22px }
+  .carousel-arrow[data-step="-1"],.swipe-arrow[data-step="-1"] { inset-inline-start:8px }
+  .carousel-arrow[data-step="1"],.swipe-arrow[data-step="1"] { inset-inline-end:8px }
+  @media (hover:hover) and (pointer:fine) {
+    .carousel-arrow,.swipe-arrow { opacity:0; pointer-events:none }
+    .carousel-stage:is(:hover,:focus-within) .carousel-arrow,
+      .swipe-gallery:is(:hover,:focus-within) .swipe-arrow { opacity:1; pointer-events:auto }
+    .carousel-count,.swipe-count { opacity:.45 }
+    .carousel-stage:is(:hover,:focus-within) .carousel-count,
+      .swipe-gallery:is(:hover,:focus-within) .swipe-count { opacity:1 }
+  }
+  .carousel-count,.swipe-count {
+    position:absolute;
+    inset-block-end:8px;
+    inset-inline-start:50%;
+    transform:translateX(-50%);
+    border-radius:var(--radius-pill);
+    padding:.15rem .625rem;
+    pointer-events:none;
+    white-space:nowrap;
+  }
+  @media (width >= 768px) {
+    .two-column,.three-column { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  }
+  @media (width < 768px) {
+    .media-split { grid-template-columns:minmax(0,1fr); gap:1rem }
+    .split-media { order:-1 }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .carousel-arrow,.swipe-arrow,.carousel-count,.swipe-count { transition:none }
+  }
+
+  /* v1.1.0 组件实现修正（仅改本组件 CSS，不改 DOM 结构）
+     1. 演示外壳在组件层隐藏：演示页头、归档页头、说明与徽章、自带工具条、重复的形态标题行
+     2. 容器占满父宽，去掉页面级限宽与左右留白 */
+  header:has(.header-line), header:has(.component-name), .archive-head, .review-header, .meta-badges, .archive-lead {display:none !important;}
+  .review-console, .notes, .mapping, .variant-line, .inspection-label {display:none !important;}
+  .section-title {display:none !important;}
+  header.toolbar {display:none !important;}
+  main, main.shell, .showcase, .showcase-frame {width:100%; max-width:none; margin-inline:0; padding-inline:0;}
+
+  /* ── v1.3.0 装载修正（仅本组件 CSS，DOM 不动）────────────────────────
+     工具条、组件级归档标题（标准件 #5 · …）、卡片级重复定位键去掉；
+     形态名行与其复制键、业务复制按钮保留 */
+  .preview-bar {display:none !important;}
+  main > section.card-section > header.section-header > .heading-row:not(.section-header__subtitle) {display:none !important;}
+  article.content-card [aria-label^="复制定位"],
+  header.swipe-card-header [aria-label^="复制定位"],
+  li.content-card [aria-label^="复制定位"],
+  .matrix-group [aria-label*="分组定位"] {display:none !important;}
+}
+
+/* text-info-card.html · v1.3.3 */
+@scope (.amos-time) {
+  .content-card .heading-copy { min-height:26px }
+  .content-card {
+    min-width:0;
+    border:1px solid var(--border);
+    border-radius:var(--radius-card);
+    background:var(--surface);
+    padding:var(--card-padding);
+    box-shadow:0 4px 14px rgb(15 33 38 / .045);
+  }
+  .content-card :is(h3,h4),.matrix-group h3,.type-card-title {
+    font:var(--fw-card-title) var(--fs-card-title)/var(--lh-card-title) var(--type-family);
+    letter-spacing:var(--ls-card-title);
+  }
+  .card-copy,.inline-expand-link {
+    font:var(--fw-inline-expand-link) var(--fs-inline-expand-link)/var(--lh-inline-expand-link) var(--type-family);
+    letter-spacing:var(--ls-inline-expand-link);
+  }
+  .card-copy { color:var(--muted); max-width:68ch; overflow-wrap:anywhere }
+  .content-card .heading-row + :is(.card-copy,.media-copy) { margin-block-start:var(--card-title-gap) }
+  :is(.note-address,.card-copy + .card-copy) { margin-block-start:var(--card-paragraph-gap) }
+  .content-card .action-group { margin-block-start:1rem }
+  .content-card[data-component="MediaCarouselCard"] .action-group { margin-block-start:auto; padding-block-start:1rem }
+
+  /* v1.1.0 组件实现修正（仅改本组件 CSS，不改 DOM 结构）
+     1. 演示外壳在组件层隐藏：演示页头、归档页头、说明与徽章、自带工具条、重复的形态标题行
+     2. 容器占满父宽，去掉页面级限宽与左右留白 */
+  header:has(.header-line), header:has(.component-name), .archive-head, .review-header, .meta-badges, .archive-lead {display:none !important;}
+  .review-console, .notes, .mapping, .variant-line, .inspection-label {display:none !important;}
+  .section-title {display:none !important;}
+  header.toolbar {display:none !important;}
+  main, main.shell, .showcase, .showcase-frame {width:100%; max-width:none; margin-inline:0; padding-inline:0;}
+
+  /* ── v1.3.0 装载修正（仅本组件 CSS，DOM 不动）────────────────────────
+     工具条、3 个组件级归档标题、卡片级/分组级重复定位键去掉；
+     形态名行与业务复制保留 */
+  .preview-bar {display:none !important;}
+  main > section.card-section > header.section-header > .heading-row:not(.section-header__subtitle) {display:none !important;}
+  article.content-card [aria-label^="复制定位"],
+  header.swipe-card-header [aria-label^="复制定位"],
+  li.content-card [aria-label^="复制定位"],
+  .matrix-group [aria-label*="分组定位"] {display:none !important;}
+}
+
+/* section-header.html · v1.3.3 */
+@scope (.amos-time) {
+  .section-header {margin-block-end:.9375rem }
+  .section-header__eyebrow {
+    margin-block-end:.375rem;
+    color:var(--accent);
+    font-size:var(--fs-meta-label);
+    font-weight:var(--fw-meta-label);
+    letter-spacing:.06em; line-height:var(--lh-meta-label);
+  }
+  .section-header h2 {
+    font-size:var(--fs-section-title);
+    font-weight:var(--fw-section-title);
+    line-height:var(--lh-section-title);
+    letter-spacing:var(--ls-section-title);
+  }
+  .section-header__subtitle {
+    max-width:65ch;
+    margin-block-start:.425rem;
+    color:var(--muted);
+    font-size:var(--fs-section-subtitle);
+    line-height:var(--lh-section-subtitle);
+    overflow-wrap:anywhere; font-weight:var(--fw-section-subtitle);
+  }
+  .section-header--compact h2 {font-size:var(--fs-section-title); font-weight:var(--fw-section-title); line-height:var(--lh-section-title); }
+  .section-header--with-status {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:.25rem 1rem;
+  }
+  .section-header__status {color:var(--muted); font-size:var(--fs-meta-label); font-weight:var(--fw-meta-label); line-height:var(--lh-meta-label); }
+
+  /* v1.1.0 组件实现修正（仅改本组件 CSS，不改 DOM 结构）
+     1. 演示外壳在组件层隐藏：演示页头、归档页头、说明与徽章、自带工具条、重复的形态标题行
+     2. 容器占满父宽，去掉页面级限宽与左右留白 */
+  header:has(.header-line), header:has(.component-name), .archive-head, .review-header, .meta-badges, .archive-lead {display:none !important;}
+  .review-console, .notes, .mapping, .variant-line, .inspection-label {display:none !important;}
+  .section-title {display:none !important;}
+  header.toolbar {display:none !important;}
+  main, main.shell, .showcase, .showcase-frame {width:100%; max-width:none; margin-inline:0; padding-inline:0;}
+
+  /* ── v1.3.0 装载修正（仅本组件 CSS，DOM 不动）────────────────────────
+     1. 演示分区标签与 7 个空占位框去掉
+     2. 同一组件的示例收成 3 条形态：标准（含眉标）/ 精简 / 带营业状态 */
+  .pattern-label, .placeholder {display:none !important;}
+  section.example[data-scene="1b"], section.example[data-scene="1c"],
+  section.example[data-scene="2b"], section.example[data-scene="2c"] {display:none !important;}
+}
+
+/* detail-accordion.html · v1.3.3 */
+@scope (.amos-time) {
+  button:focus-visible { outline:2px solid var(--focus); outline-offset:2px }
+  .card-title { font-size:var(--fs-card-title); font-weight:var(--fw-card-title); line-height:var(--lh-card-title) }
+  .card-body,.store-facts { font-size:var(--fs-card-body); font-weight:var(--fw-card-body); line-height:var(--lh-card-body); overflow-wrap:anywhere }
+  .accordion-list { display:grid; gap:8px }
+  .accordion { min-inline-size:0; border:1px solid var(--border); border-radius:var(--radius-card); background:var(--surface) }
+  .accordion:has([aria-expanded=true]) { border-color:var(--accent); background:color-mix(in srgb,var(--surface) 78%,var(--wash)) }
+  .accordion-trigger {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px 12px;
+    inline-size:100%; min-block-size:var(--control-height-touch); padding:10px var(--pad); border:0; border-radius:var(--radius-control);
+    text-align:start; background:transparent; white-space:normal; overflow-wrap:anywhere;
+  }
+  .accordion-trigger:hover { background:color-mix(in srgb,var(--surface) 55%,var(--wash)) }
+  .accordion-trigger:focus-visible { outline-offset:-3px }
+  .accordion-trigger[aria-expanded=true] { background:var(--wash); border-end-start-radius:0; border-end-end-radius:0 }
+  .accordion-trigger svg { inline-size:16px; block-size:16px; grid-column:-2/-1; grid-row:1; color:var(--accent) }
+  .accordion-trigger[aria-expanded=true] svg { rotate:180deg }
+  .accordion-panel { padding:12px var(--pad) 16px; }
+  .answer { max-inline-size:68ch }
+  @container preview (width >= 640px) {
+    .accordion-trigger:has(.accordion-meta) { grid-template-columns:minmax(0,1fr) auto auto }
+  }
+  @container preview (width < 640px) {
+    .accordion-meta { grid-column:1; grid-row:2 }
+    .accordion-trigger:has(.accordion-meta) svg { grid-row:1 / 3 }
+  }
+
+  .accordion-list { --pad:var(--pad-standard); }
+
+  /* v1.1.0 组件实现修正（仅改本组件 CSS，不改 DOM 结构）
+     1. 演示外壳在组件层隐藏：演示页头、归档页头、说明与徽章、自带工具条、重复的形态标题行
+     2. 容器占满父宽，去掉页面级限宽与左右留白 */
+  header:has(.header-line), header:has(.component-name), .archive-head, .review-header, .meta-badges, .archive-lead {display:none !important;}
+  .review-console, .notes, .mapping, .variant-line, .inspection-label {display:none !important;}
+  .section-title {display:none !important;}
+  header.toolbar {display:none !important;}
+  main, main.shell, .showcase, .showcase-frame {width:100%; max-width:none; margin-inline:0; padding-inline:0;}
+
+  /* v1.1.0：折叠箭头置行最右（方向规则见 v1.3.1）*/
+  .accordion-trigger {justify-content: space-between;}
+  .accordion-trigger svg {margin-inline-start:auto; order:9;}
+
+  /* ── v1.3.0 装载修正（仅本组件 CSS，DOM 不动）────────────────────────
+     演示工具条与组件级归档头去掉；形态名与其复制键保留 */
+  header.toolbar, header.preview-intro {display:none !important;}
+
+  /* ── v1.3.1：高亮档保留描边；箭头收起朝左、展开朝下（只用 rotate，不叠 transform）
+     1. 卡片 1px 描边在悬停/聚焦/展开三档都保留，并统一为强调色
+     2. 焦点环与描边重合（-1px），不再内嵌 -3px 把描边顶到外侧变白
+     3. 收起 rotate(90deg)=‹、展开 rotate(0deg)=⌄，源文件的 rotate:180deg 一并覆盖 */
+  .accordion:has(.accordion-trigger:hover),
+  .accordion:has(.accordion-trigger:focus-visible) {border-color:var(--accent);}
+  /* 焦点环画在卡片上而不是内部按钮上：卡片圆角 16px、按钮圆角 10px，
+     环画在按钮上会在四个圆角处错位，看起来就是"边框断了一截"；
+     卡片裁切到自身圆角，行背景不会盖住边框的圆角段 */
+  .accordion {overflow:hidden;}
+  .accordion:has(.accordion-trigger:focus-visible) {outline:2px solid var(--accent);outline-offset:-2px;}
+  .accordion-trigger:focus-visible {outline:none;}
+  .accordion-trigger svg {rotate:90deg !important;transform:none !important;transition:rotate .18s ease;}
+  .accordion-trigger[aria-expanded="true"] svg {rotate:0deg !important;}
+  @media (prefers-reduced-motion:reduce) {.accordion-trigger svg {transition:none;}}
+}
+
+/* site-hud-toast.html · v1.3.3 */
+@scope (.amos-time) {
+  .hud-pill {
+    --hud-bg:var(--hud-info);
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    max-inline-size:100%;
+    min-block-size:38px;
+    padding:8px 14px;
+    border-radius:var(--radius-pill);
+    background:var(--hud-bg);
+    color:var(--hud-text);
+    font-size:var(--fs-meta-label);
+    font-weight:var(--fw-meta-label);
+    line-height:var(--lh-meta-label);
+    overflow-wrap:anywhere;
+  }
+  .hud-pill[data-kind=success] {--hud-bg:var(--hud-success) }
+  .hud-pill[data-kind=warn] {--hud-bg:var(--hud-warn) }
+  .hud-pill svg {flex:none; inline-size:17px; block-size:17px }
+  .hud-message {min-inline-size:0 }
+  .site-hud {
+    position:fixed;
+    z-index:10;
+    left:50%;
+    bottom:24px;
+    inline-size:max-content;
+    max-width:calc(100vw - 2rem);
+    transform:translateX(-50%);
+    pointer-events:none;
+  }
+  .site-hud .hud-pill {
+    display:flex;
+    box-shadow:0 6px 24px rgb(0 0 0 / .24);
+    visibility:hidden;
+    opacity:0;
+    transform:translateY(5px);
+    transition:opacity 130ms ease, transform 160ms ease, visibility 0s linear 160ms;
+  }
+  .site-hud[data-open] .hud-pill {
+    visibility:visible;
+    opacity:1;
+    transform:none;
+    transition:opacity 130ms ease, transform 160ms ease;
+  }
+  .site-hud[data-open][data-replacing] .hud-pill {transition:background-color 140ms ease }
+  .site-hud[data-instant] .hud-pill {transition:none }
+  @media (width < 768px) {
+    .site-hud {bottom:max(16px, env(safe-area-inset-bottom)) }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .site-hud .hud-pill {transform:none }
+  }
+
+  /* v1.1.0 组件实现修正（仅改本组件 CSS，不改 DOM 结构）
+     1. 演示外壳在组件层隐藏：演示页头、归档页头、说明与徽章、自带工具条、重复的形态标题行
+     2. 容器占满父宽，去掉页面级限宽与左右留白 */
+  header:has(.header-line), header:has(.component-name), .archive-head, .review-header, .meta-badges, .archive-lead {display:none !important;}
+  .review-console, .notes, .mapping, .variant-line, .inspection-label {display:none !important;}
+  .section-title {display:none !important;}
+  header.toolbar {display:none !important;}
+  main, main.shell, .showcase, .showcase-frame {width:100%; max-width:none; margin-inline:0; padding-inline:0;}
+
+  /* ── v1.3.0 装载修正（仅本组件 CSS，DOM 不动）────────────────────────
+     演示工具条与演示分区标题（三种提示状态 / 交互试用）去掉，只留组件本体 */
+  .preview-bar, .alignment, .alignment-guides {display:none !important;}
+  main > section > header.section-header {display:none !important;}
+}
+
+@media (prefers-reduced-motion:reduce) {
+  @scope (.amos-time) {
+    .live,.site-hud .hud-pill,.site-hud[data-open] .hud-pill,.site-hud[data-open][data-replacing] .hud-pill {transition:none}
+    .site-hud .hud-pill {transform:none}
+  }
+}

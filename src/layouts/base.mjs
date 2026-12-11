@@ -7,7 +7,7 @@ export function canonicalFor(path) {
 }
 
 export function baseLayout({ path, title, description, body, apps, store, structuredData, className = '', script, brand,
-  navigation, stylesheet, footerQuote, componentTokens }) {
+  navigation, stylesheet, footerQuote, componentTokens, hud }) {
   const prefix = path.includes('/') ? '../' : './';
   const canonical = canonicalFor(path);
   const pageTitle = path === 'index.html' ? title : title + ' · Amos Studio';
@@ -44,11 +44,11 @@ ${structuredData ? `<script type="application/ld+json">${JSON.stringify(structur
 ${navbar(prefix, path, apps, store, navigation)}
 <main id="main">${body}</main>
 ${footer(prefix, { home: path === 'index.html', quote: footerQuote })}
-<div class="site-hud" role="status" aria-live="polite" aria-atomic="true" hidden>
+${hud ?? `<div class="site-hud" role="status" aria-live="polite" aria-atomic="true" hidden>
   <svg aria-hidden="true" class="hud-check" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 12 5 5L20 6"/></svg>
   <svg aria-hidden="true" class="hud-notice" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/></svg>
   <span></span>
-</div>
+</div>`}
 </body>
 </html>
 `;

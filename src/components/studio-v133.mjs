@@ -1,0 +1,103 @@
+import { asset, escapeHtml, image, textWithBreaks } from './html.mjs';
+
+const svg = body => `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">${body}</svg>`;
+const stroke = (path, width = 2) => `<path d="${path}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const chevron = stroke('m6 9 6 6 6-6');
+
+export function actionButtonGroup(links, label) {
+  return `<div class="group action-group" data-component="ActionButtonGroup" role="group" aria-label="${escapeHtml(label)}">
+    ${links.map(({ href, label, primary }) => `<a class="action live ${primary ? 'primary' : 'secondary'}" href="${escapeHtml(href)}"${primary ? ' data-primary' : ''}><span class="label">${escapeHtml(label)}</span></a>`).join('')}
+  </div>`;
+}
+
+function imageTrigger(prefix, media, label, eager = false) {
+  return `<button class="image-lightbox-trigger" type="button" aria-haspopup="dialog" aria-label="${escapeHtml(label)}">
+    ${image(prefix, media.file, media.alt, { ...media, eager })}
+    <span class="image-lightbox-trigger__badge" aria-hidden="true">${svg(stroke('M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5'))}</span>
+  </button>`;
+}
+
+export function productHero(app, prefix) {
+  const { hero, name } = app;
+  const links = hero.links.length ? hero.links : [{ href: '#app-features', label: '了解应用' }];
+  return `<article class="hero" id="header" data-component="PageHeroBanner" data-variant="product" aria-labelledby="product-title" data-full-row>
+    <div class="hero-copy">
+      <div class="app-mark">${image(prefix, hero.icon.file, hero.icon.alt, { ...hero.icon, eager: true })}</div>
+      <h1 class="hero-title" id="product-title">${escapeHtml(name)}</h1>
+      <p class="hero-subtitle">${escapeHtml(hero.tagline)}</p>
+      ${actionButtonGroup(links.map(link => ({ ...link, primary: true })), name)}
+    </div>
+    <figure class="hero-media product-media">
+      ${imageTrigger(prefix, hero.images[0], '放大应用展示', true)}
+    </figure>
+  </article>`;
+}
+
+export function sectionHeading(title, id) {
+  return `<header class="section-header" data-component="SectionHeader"><h2 id="${id}">${escapeHtml(title)}</h2></header>`;
+}
+
+export function fullRowNote(id, body) {
+  return `<article class="content-card note-card" id="${id}" data-component="TextInfoCard" data-variant="full-row-note" data-full-row>
+    ${body}
+  </article>`;
+}
+
+export function mediaCard({ id, title, copy, media, prefix, variant }) {
+  const split = variant === 'split';
+  const carousel = `<div class="carousel${split ? ' split-media' : ''}" role="group" aria-label="${escapeHtml(title)}图片轮播">
+    <div class="carousel-stage">${imageTrigger(prefix, media, '放大图片 · ' + title)}</div>
+  </div>`;
+  const body = `<div class="${split ? 'split-copy' : 'tile-copy'}">
+    <div class="heading-row"><h3 id="${id}-title">${escapeHtml(title)}</h3></div>
+    <div class="media-copy" data-expanded>
+      ${copy}
+      <button class="inline-expand-link media-copy-toggle" type="button" aria-controls="${id}-copy" aria-expanded="true" hidden>展开全文</button>
+    </div>
+  </div>`;
+  return `<article class="content-card ${split ? 'media-split' : 'media-tile'}" id="${id}" data-component="MediaCarouselCard" data-variant="${variant}" aria-labelledby="${id}-title"${split ? ' data-full-row' : ''}>
+    ${split ? body + carousel : carousel + body}
+  </article>`;
+}
+
+export function faqAccordion(questions) {
+  return `<div class="accordion-list" data-component="DetailAccordion" data-variant="faq" data-slot="questions">
+    ${questions.map(({ question, answer }, index) => {
+      const id = 'time-faq-' + (index + 1);
+      return `<div class="accordion" data-slot="faq-${index + 1}">
+        <h3 class="accordion-heading">
+          <button class="accordion-trigger card-title" type="button" id="${id}-trigger" data-slot="trigger" aria-expanded="false" aria-controls="${id}-panel">
+            <span class="accordion-title">${escapeHtml(question)}</span>${svg(chevron)}
+          </button>
+        </h3>
+        <div class="accordion-panel" id="${id}-panel" data-slot="panel" hidden>
+          <p class="card-body answer" data-slot="answer">${textWithBreaks(answer)}</p>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+export function imageLightbox(prefix, defaultImage) {
+  return `<dialog class="image-lightbox" data-component="ImageLightbox" aria-label="图片预览" data-single>
+    <button class="image-lightbox__button image-lightbox__close" type="button" aria-label="关闭图片预览">${svg(stroke('m6 6 12 12M18 6 6 18'))}</button>
+    <div class="image-lightbox__stage"><img class="image-lightbox__image" src="${asset(prefix, defaultImage.file)}" alt="" draggable="false"></div>
+    <div class="image-lightbox__footer">
+      <div class="image-lightbox__status" role="status" aria-live="polite" aria-atomic="true"><p class="image-lightbox__caption"></p></div>
+    </div>
+  </dialog>`;
+}
+
+export function siteHudToast() {
+  return `<div class="site-hud" data-component="SiteHudToast" role="status" aria-live="polite" aria-atomic="true" hidden>
+    <div class="hud-pill" data-kind="info">
+      ${svg('<use href="#time-hud-info"/>')}
+      <span class="hud-message"></span>
+    </div>
+  </div>
+  <svg class="icon-library" aria-hidden="true" focusable="false"><defs>
+    <symbol id="time-hud-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>${stroke('M12 11v5m0-8h.01')}</symbol>
+    <symbol id="time-hud-success" viewBox="0 0 24 24">${stroke('m5 12 4.5 4.5L19 7', 2.4)}</symbol>
+    <symbol id="time-hud-warn" viewBox="0 0 24 24">${stroke('M10.4 4.7a1.85 1.85 0 0 1 3.2 0l7.5 13.1a1.85 1.85 0 0 1-1.6 2.7h-15a1.85 1.85 0 0 1-1.6-2.7zM12 9.5v3.6m0 3.5h.01')}</symbol>
+  </defs></svg>`;
+}

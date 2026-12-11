@@ -234,8 +234,9 @@ export function inspectPage(spec) {
   }
 
   checkGroups(spec.grids, 'UnequalGridRowHeight', 2, group => [...group.children]);
+  const controls = spec.controls ?? '.button';
   checkGroups(spec.toolbars, 'ControlHeightMismatch', 1,
-    group => [...group.querySelectorAll('.button')]);
+    group => [...group.querySelectorAll(controls)]);
 
   inspect('fullRow', '[data-full-row]', element => {
     const parent = element.parentElement;
@@ -245,7 +246,7 @@ export function inspectPage(spec) {
     return Math.abs(width - actual) <= 2 ? [] : [`FullRowViolation: expected ${width}, got ${actual}`];
   });
 
-  inspect('singleLineControls', '.button', element => {
+  inspect('singleLineControls', controls, element => {
     const style = getComputedStyle(element);
     const range = document.createRange();
     range.selectNodeContents(element);
@@ -259,7 +260,7 @@ export function inspectPage(spec) {
   });
 
   if (spec.width < 640) {
-    const selector = '.button, .faq summary';
+    const selector = `${controls}, ${spec.disclosureControls ?? '.faq summary'}`;
     inspect('touchTargets', selector, element => {
       const { width, height } = element.getBoundingClientRect();
       return width >= 32 && height >= 32 ? [] :

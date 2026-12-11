@@ -6,6 +6,8 @@ import { marked } from 'marked';
 import { baseLayout, canonicalFor } from '../src/layouts/base.mjs';
 import { escapeHtml, siteUrl } from '../src/components/html.mjs';
 import { appPage } from '../src/pages/app.mjs';
+import { amosTimePage } from '../src/pages/amos-time.mjs';
+import { siteHudToast } from '../src/components/studio-v133.mjs';
 import { assessmentPage } from '../src/pages/assessment.mjs';
 import { articlePage } from '../src/pages/article.mjs';
 import { gymPage, gymSchema, storeAddress, storeHours } from '../src/pages/gym.mjs';
@@ -30,6 +32,9 @@ await mkdir(join(dist, 'js'), { recursive: true });
 await Promise.all(['site.mjs', 'assessment.mjs', 'assessment-engine.mjs', 'gym.mjs']
   .map(file => cp(join(root, 'src', file), join(dist, 'js', file))));
 await Promise.all([
+  cp(join(root, 'src/components/studio-v133-tokens.css'), join(dist, 'css/studio-v133-tokens.css')),
+  cp(join(root, 'src/components/studio-v133.css'), join(dist, 'css/studio-v133.css')),
+  cp(join(root, 'src/components/studio-v133-interactions.mjs'), join(dist, 'js/studio-v133-interactions.mjs')),
   cp(join(root, 'src/styles/tokens.css'), join(dist, 'css/tokens.css')),
   cp(join(root, 'src/pages/home.css'), join(dist, 'css/home.css')),
   cp(join(root, 'src/pages/app.css'), join(dist, 'css/app.css')),
@@ -83,14 +88,17 @@ await emitPage({
 
 for (const app of apps.details) {
   const prefix = app.path.includes('/') ? '../' : './';
+  const isTime = app.path === 'amostime/amostime.html';
   await emitPage({
     path: app.path,
     brand: app.brand,
     title: app.name,
     description: app.description,
-    body: appPage(app, prefix, apps.details.filter(other => other.path !== app.path)),
-    stylesheet: app.hero.variant === 'product' ? 'app.css' : undefined,
-    script: app.presentation === 'standard' ? 'detail-interactions.mjs' : undefined,
+    body: isTime ? amosTimePage(app, prefix) : appPage(app, prefix, apps.details.filter(other => other.path !== app.path)),
+    className: isTime ? 'amos-time' : undefined,
+    stylesheet: isTime ? 'studio-v133.css' : app.hero.variant === 'product' ? 'app.css' : undefined,
+    script: isTime ? 'studio-v133-interactions.mjs' : app.presentation === 'standard' ? 'detail-interactions.mjs' : undefined,
+    hud: isTime ? siteHudToast() : undefined,
     footerQuote: app.presentation === 'standard' ? app.quote : undefined,
   });
 }

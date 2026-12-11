@@ -54,18 +54,31 @@ const routes = [
     path: `/amosgym-${file}.html`, brand: 'gym', required: ['article.prose', '.prose h1', '.prose ol'],
   })),
   { path: '/amosconsole/', required: ['main', 'main h1', '.badge', 'main p'], passthrough: true },
+  {
+    path: '/amostime/amostime.html', brand: 'time',
+    required: [
+      '[data-component="PageHeroBanner"][data-variant="product"] h1',
+      '[data-component="PageHeroBanner"] .product-media img',
+      '[data-component="MediaCarouselCard"][data-variant="split"]',
+      '#feature-tools img', '#feature-cards img', '#feature-stats img', '#feature-records img',
+      '#app-introduction[data-component="TextInfoCard"][data-variant="full-row-note"]',
+      '#core-features-title', '#unique-features [data-component="SectionHeader"]',
+      '#unique-features [data-variant="vertical"] img',
+      '#app-faq [data-component="DetailAccordion"] .accordion-trigger',
+      'footer #quote blockquote',
+    ],
+    grids: ['[data-grid="time-features"]'],
+    toolbars: ['#header [data-component="ActionButtonGroup"]'],
+    controls: '.button, [data-component="ActionButtonGroup"] .action',
+    disclosureControls: '.accordion-trigger',
+  },
   ...Object.entries({
-    '/amostime/amostime.html': 'time',
     '/amospoem.html': 'poem',
     '/amoschat.html': 'chat',
     '/amosreview.html': 'review',
     '/simple-amosvoice.html': 'voice',
   }).map(([path, brand]) => ({
-    path, brand, required: ['.app-hero h1', '.app-hero .app-media img', ...(brand === 'time'
-      ? ['.media-carousel-card[data-variant="split"]', '#feature-tools img', '#feature-cards img', '#feature-stats img',
-        '#feature-records img', '#app-introduction[data-variant="full-row-note"]',
-        '#unique-features .media-tile[data-variant="vertical"]', '#app-faq summary', 'footer #quote blockquote']
-      : ['.app-feature'])], toolbars: ['.app-hero .actions'],
+    path, brand, required: ['.app-hero h1', '.app-hero .app-media img', '.app-feature'], toolbars: ['.app-hero .actions'],
   })),
 ];
 assert.deepEqual(routes.map(({ path }) => path.endsWith('/') ? path + 'index.html' : path).map(path => path.slice(1)).sort(),
@@ -105,7 +118,7 @@ const brandColors = {
 
 function specification(route, width, theme) {
   return {
-    width, theme, grids: route.grids ?? [],
+    width, theme, grids: route.grids ?? [], controls: route.controls, disclosureControls: route.disclosureControls,
     toolbars: ['.nav-actions', ...(route.toolbars ?? [])],
     required: route.passthrough ? route.required : [
       'header .navbar', '.nav-menu summary', '.theme-toggle', 'main', 'footer', ...route.required,
