@@ -940,8 +940,14 @@
       "sections": [
         {
           "id": "app-features",
-          "component": "text-grid",
+          "component": "media-split",
           "title": "核心功能",
+          "image": {
+            "file": "widget.webp",
+            "width": 571,
+            "height": 874,
+            "alt": "Amos评论集的桌面评论小组件截图"
+          },
           "cards": [
             {
               "title": "小组件查看评论",
@@ -1114,12 +1120,6 @@
             {
               "question": "如何切换应用的评论地区？",
               "answer": "点应用页面左上角的应用切换列表，选择应用后查看详情。在详情页底部选择要查看的国家或地区。"
-            }
-          ],
-          "links": [
-            {
-              "href": "https://support.qq.com/product/346474/faqs-more",
-              "label": "查看更多"
             }
           ]
         }

@@ -1,5 +1,6 @@
+import { escapeHtml } from '../components/html.mjs';
 import {
-  actionButtonGroup, cardCopy, faqAccordion, imageLightbox,
+  cardCopy, faqAccordion, imageLightbox,
   mediaCard, productHero, sectionHeading, textCard,
 } from '../components/studio-v133.mjs';
 
@@ -10,19 +11,29 @@ function reviewSection(id, title, body) {
   </section>`;
 }
 
-export function amosReviewPage(app, prefix, related) {
+export function amosReviewPage(app, prefix) {
   const { about } = app;
-  const sections = app.sections.map(({ component, id, title, cards, questions, links }) => {
+  const sections = app.sections.map(({ component, id, title, cards, image, questions }) => {
     if (component === 'faq') {
-      return reviewSection(id, title, `${faqAccordion(questions, 'review-faq')}
-        ${actionButtonGroup(links, '更多常见问题')}`);
+      return reviewSection(id, title, faqAccordion(questions, 'review-faq'));
+    }
+    if (component === 'media-split') {
+      const copy = cards.map((card, index) => {
+        const cardId = `${id}-${index + 1}`;
+        return `<section class="media-copy" aria-labelledby="${cardId}-title">
+          <div class="heading-row"><h3 id="${cardId}-title">${escapeHtml(card.title)}</h3></div>
+          ${cardCopy(cardId, card.text)}
+        </section>`;
+      }).join('');
+      return reviewSection(id, title, mediaCard({
+        id: 'review-widget', title, copy, prefix, media: image,
+        variant: 'split', mediaFirst: true, labelledBy: `${id}-title`,
+      }));
     }
     const articles = cards.map((card, index) => {
       const cardId = `${id}-${index + 1}`;
-      const props = { id: cardId, title: card.title, copy: cardCopy(cardId, card.text) };
-      return component === 'text-grid'
-        ? textCard({ ...props, variant: 'grid-short' })
-        : mediaCard({ ...props, prefix, variant: 'vertical', media: card.image, icon: true });
+      return mediaCard({ id: cardId, title: card.title, copy: cardCopy(cardId, card.text),
+        prefix, variant: 'vertical', media: card.image, icon: true });
     });
     return reviewSection(id, title, `<div class="card-grid two-column" data-grid="${id}">${articles.join('')}</div>`);
   });
@@ -34,9 +45,6 @@ export function amosReviewPage(app, prefix, related) {
       copy: cardCopy('review-introduction', about.card.text),
     }))}
     ${sections.join('')}
-    ${reviewSection('other-apps', '继续探索其他应用', actionButtonGroup(
-      related.map(({ name, path }) => ({ label: name, href: prefix + path })), '其他应用',
-    ))}
   </div>
   ${imageLightbox(prefix, app.hero.images[0])}`;
 }

@@ -61,17 +61,19 @@ export function cardCopy(id, items, subtitle) {
   return `<p class="card-copy" id="${id}-copy">${textWithBreaks(copy)}</p>`;
 }
 
-export function mediaCard({ id, title, copy, media, prefix, variant, icon = false }) {
+export function mediaCard({
+  id, title, copy, media, prefix, variant, icon = false, mediaFirst = variant !== 'split', labelledBy,
+}) {
   const split = variant === 'split';
   const carousel = `<div class="carousel${split ? ' split-media' : ''}" role="group" aria-label="${escapeHtml(title)}图片轮播">
     <div class="carousel-stage"${icon ? ' data-media-size="icon"' : ''}>${imageTrigger(prefix, media, '放大图片 · ' + title)}</div>
   </div>`;
   const body = `<div class="${split ? 'split-copy' : 'tile-copy'}">
-    <div class="heading-row"><h3 id="${id}-title">${escapeHtml(title)}</h3></div>
+    ${labelledBy ? '' : `<div class="heading-row"><h3 id="${id}-title">${escapeHtml(title)}</h3></div>`}
     <div class="media-copy">${copy}</div>
   </div>`;
-  return `<article class="content-card ${split ? 'media-split' : 'media-tile'}" id="${id}" data-component="MediaCarouselCard" data-variant="${variant}" aria-labelledby="${id}-title"${split ? ' data-full-row' : ''}>
-    ${split ? body + carousel : carousel + body}
+  return `<article class="content-card ${split ? 'media-split' : 'media-tile'}" id="${id}" data-component="MediaCarouselCard" data-variant="${variant}" aria-labelledby="${labelledBy ?? id + '-title'}"${split ? ' data-full-row' : ''}>
+    ${mediaFirst ? carousel + body : body + carousel}
   </article>`;
 }
 

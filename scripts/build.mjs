@@ -98,7 +98,7 @@ for (const app of apps.details) {
     brand: app.brand,
     title: app.name,
     description: app.description,
-    body: isTime ? amosTimePage(app, prefix) : isReview ? amosReviewPage(app, prefix, related) : appPage(app, prefix, related),
+    body: isTime ? amosTimePage(app, prefix) : isReview ? amosReviewPage(app, prefix) : appPage(app, prefix, related),
     // The approved v1.3.3 stylesheet still uses the original Time page scope.
     className: isTime ? 'amos-time' : isReview ? 'amos-time amos-review' : undefined,
     stylesheet: isTime ? 'studio-v133.css' : isReview ? 'amos-review.css' : app.hero.variant === 'product' ? 'app.css' : undefined,
