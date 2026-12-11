@@ -367,6 +367,10 @@ test('AK23 agreement, behavior rules and FAQ agree on age boundaries for verific
 test('Amos时间志 uses the approved card forms and drops the retired affordances', () => {
   const body = html['amostime/amostime.html'];
   assert.match(body, /<p class="hero-subtitle">[^<]+<\/p>\s*<p class="hero-lead">[^<]+<\/p>\s*<p class="hero-lead">[^<]+<strong>设置主要项目和计划时间，通过执行进行记录，在结束后回溯并改进。<\/strong>[^<]+<\/p>\s*<div class="group action-group"/);
+  const heroLead = [...body.matchAll(/<p class="hero-lead">([\s\S]*?)<\/p>/g)].map(([, copy]) => copy.replace(/<[^>]+>/g, ''));
+  assert.equal(heroLead.length, 2);
+  assert.ok(heroLead.join('').length <= 90);
+  assert.ok(heroLead[0].includes('做减法的时间管理哲学'));
   assert.doesNotMatch(body, /id="app-introduction"|data-component="TextInfoCard"|media-copy-toggle|展开全文|收起/);
   const tiles = [...body.matchAll(/<article class="content-card media-tile" id="unique-features-\d" data-component="MediaCarouselCard" data-variant="vertical"[^>]*>[\s\S]*?<img src="[^"]*img\/(check|share|recordnote|sync)\.webp"[^>]*width="132" height="132"/g)];
   assert.deepEqual(tiles.map(([, asset]) => asset), ['check', 'share', 'recordnote', 'sync']);
@@ -378,6 +382,14 @@ test('Amos时间志 uses the approved card forms and drops the retired affordanc
       ['列表、统计和图表', '从分钟到年度', '导出全部记录和日记']],
     ['feature-records', 'Records.webp', ['计时纠正', '快捷录入', '电影录入', '运动睡眠'],
       ['时间日记', '子项和备注', '累计投入', '一键恢复计划时间', '修改记录', '片长', '运动与睡眠数据']],
+    ['unique-features-1', 'check.webp', ['快捷计时', '健康导入', '跨设备计时', '电影导入'],
+      ['番茄钟后会自动记录', '手动补录', '运动和正念记录', '快捷计时卡片', 'Apple Watch', 'Siri 快捷指令', '自动读取片长']],
+    ['unique-features-2', 'share.webp', ['记录导出', '日记导出', '跨应用调用', '语音操作'],
+      ['时间记录及子项', 'TEXT 或 CSV', '习惯打卡', 'Markdown', 'URL Scheme', 'Siri']],
+    ['unique-features-3', 'recordnote.webp', ['富文本排版', '插入图片', '导入记录', '记录心情'],
+      ['私人日记', '加粗', '列表', '图片', '将时间记录导入日记', '日历会用不同颜色显示']],
+    ['unique-features-4', 'sync.webp', ['自动同步', '手动备份', '定期备份', '导出与恢复'],
+      ['iCloud 同步数据与设置', '分别开关', '无需另外注册或登录', '导出备份数据', '导入恢复']],
   ];
   for (const [id, image, labels, terms] of features) {
     const card = body.match(new RegExp(`id="${id}"[\\s\\S]*?</article>`))?.[0];
@@ -392,10 +404,6 @@ test('Amos时间志 uses the approved card forms and drops the retired affordanc
   }
   assert.deepEqual([...body.matchAll(/id="unique-features-\d-title">([^<]+)</g)].map(([, title]) => title),
     ['丰富的时间记录方式', '数据可导出&amp;URL Scheme', '富文本日记', '同步和备份']);
-  const firstCardCopy = body.match(/<p class="card-copy" id="unique-features-1-copy">([^<]+)<\/p>/)?.[1];
-  assert.ok(firstCardCopy);
-  for (const item of ['番茄钟后会自动记录', '手动添加', '运动和正念记录', '快捷计时卡片', 'Apple Watch',
-    'Siri 快捷指令计时', '自动获取电影时长']) assert.ok(firstCardCopy.includes(item), item);
   assert.match(body, /data-component="DetailAccordion" data-variant="faq"/);
   assert.equal([...body.matchAll(/class="accordion-trigger[^>]+aria-expanded="false"/g)].length, 3);
   assert.equal([...body.matchAll(/id="time-faq-\d-panel" data-slot="panel" hidden/g)].length, 3);
