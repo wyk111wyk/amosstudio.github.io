@@ -9,6 +9,7 @@
 
 html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavior:none }
 
+.amos-time .page-stack { gap:var(--section-gap-standard) }
 .amos-time .site-footer { padding-block-start:56px }
 .amos-time .footer-quote { margin-block-start:0 }
 @media (width < 768px) {

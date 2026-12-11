@@ -380,10 +380,10 @@ test('Amos时间志 uses the approved card forms and drops the retired affordanc
       ['快捷计时', '座右铭', '习惯打卡', '自我激励', '量化目标', '未选中的卡片保持隐藏']],
     ['feature-stats', 'Stats.webp', ['每日明细', '表格统计', '项目用时', '导出存档'],
       ['列表、统计和图表', '从分钟到年度', '导出全部记录和日记']],
-    ['feature-records', 'Records.webp', ['计时纠正', '快捷录入', '电影录入', '运动睡眠'],
-      ['时间日记', '子项和备注', '累计投入', '一键恢复计划时间', '修改记录', '片长', '运动与睡眠数据']],
-    ['unique-features-1', 'check.webp', ['快捷计时', '健康导入', '跨设备计时', '电影导入'],
-      ['番茄钟后会自动记录', '手动补录', '运动和正念记录', '快捷计时卡片', 'Apple Watch', 'Siri 快捷指令', '自动读取片长']],
+    ['feature-records', 'Records.webp', ['执行留痕', '任务详情', '计时纠正', '投入回顾'],
+      ['番茄钟', '结束后自动记录用时', '时间日记', '子项和备注', '累计投入', '一键恢复计划时间']],
+    ['unique-features-1', 'check.webp', ['快捷录入', '健康导入', '设备与指令', '电影导入', '自动检测'],
+      ['一键录入', '手动补录', '修改记录', '运动和正念记录', '快捷计时卡片', 'Apple Watch', 'Siri 快捷指令', '自动读取片长', '运动与睡眠数据']],
     ['unique-features-2', 'share.webp', ['记录导出', '日记导出', '跨应用调用', '语音操作'],
       ['时间记录及子项', 'TEXT 或 CSV', '习惯打卡', 'Markdown', 'URL Scheme', 'Siri']],
     ['unique-features-3', 'recordnote.webp', ['富文本排版', '插入图片', '导入记录', '记录心情'],
@@ -398,10 +398,14 @@ test('Amos时间志 uses the approved card forms and drops the retired affordanc
     const paragraphs = [...card.matchAll(/<p class="card-copy">([^<]+)<\/p>/g)].map(([, copy]) => copy);
     assert.equal(paragraphs.length, 2, id);
     assert.ok(paragraphs[0].length <= 45 && paragraphs[1].length <= 60, id);
-    assert.match(card, /<ul class="card-copy">(?:<li><strong>[^<]{4,6}<\/strong> [^<]+<\/li>){4}<\/ul>/);
+    assert.match(card, new RegExp(`<ul class="card-copy">(?:<li><strong>[^<]{4,6}</strong> [^<]+</li>){${labels.length}}</ul>`));
     assert.deepEqual([...card.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(([, label]) => label), labels);
     for (const term of terms) assert.ok(card.includes(term), `${id} · ${term}`);
   }
+  const recordsCard = body.match(/id="feature-records"[\s\S]*?<\/article>/)?.[0];
+  const channelsCard = body.match(/id="unique-features-1"[\s\S]*?<\/article>/)?.[0];
+  assert.doesNotMatch(recordsCard, /手动补录|一键录入|片长|运动与睡眠|Apple Watch|快捷指令/);
+  assert.doesNotMatch(channelsCard, /番茄钟|时间日记|子项|恢复计划时间|累计投入/);
   assert.deepEqual([...body.matchAll(/id="unique-features-\d-title">([^<]+)</g)].map(([, title]) => title),
     ['丰富的时间记录方式', '数据可导出&amp;URL Scheme', '富文本日记', '同步和备份']);
   assert.match(body, /data-component="DetailAccordion" data-variant="faq"/);
