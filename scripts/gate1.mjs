@@ -791,14 +791,15 @@ async function verifyGymResponsive(browser, origin) {
         check(JSON.stringify(actual.visibleHeroLogos) === JSON.stringify(width < 1024 ? [] : [themeLogo]),
           `${label} hero logo`);
         check(hero.order, `${label} hero column order or shared axis is wrong`);
+        check(hero.photoUncropped, `${label} hero photo must preserve its intrinsic aspect ratio`);
         check(hero.textIssues.length === 0, `${label} hero text does not wrap inside its container: ${hero.textIssues.join('; ')}`);
         if (hero.narrow) {
           check(hero.topDelta > 0, `${label} narrow hero photo must stay above the copy block`);
         } else {
           check(hero.topAnchorAligned,
             `${label} wide hero ${hero.anchorName} top must align with the photo top edge (delta ${hero.topDelta})`);
-          check(hero.bottomAnchorAligned,
-            `${label} wide hero last action row must align with the photo bottom edge (delta ${hero.bottomDelta})`);
+          check(hero.copyTallerThanMedia ? hero.copyBottomAligned : hero.bottomAnchorAligned,
+            `${label} wide hero last action row must align with the bottom of the longer column (photo delta ${hero.bottomDelta})`);
           check(hero.mediaInsideCard,
             `${label} wide hero photo leaves its ${hero.mediaTrack}px grid column`
             + ` (width ${hero.mediaWidth}, left delta ${hero.mediaLeftDelta}, right delta ${hero.mediaRightDelta})`);
@@ -850,17 +851,18 @@ async function verifyGymResponsive(browser, origin) {
           assert.equal(mutated[check], false, `${check} mutation was missed`);
           await style.evaluate(element => element.remove());
         }
-        // The photo only outgrows its grid column where the copy column drives the
-        // row height, so the column guard is checked at such a width.
         await page.setViewportSize({ width: 1024, height: 900 });
         const columnBaseline = await page.evaluate(inspectHeroAlignment);
         assert(columnBaseline.mediaInsideCard,
           'Hero column control fixture must pass: ' + JSON.stringify(columnBaseline));
-        const columnStyle = await page.addStyleTag({ content: '.gym-page .gym-hero figure { max-width: none; }' });
+        const columnStyle = await page.addStyleTag({ content: '.gym-page .gym-hero figure { width: calc(100% + 24px); }' });
         const columnMutated = await page.evaluate(inspectHeroAlignment);
         assert.equal(columnMutated.mediaInsideCard, false, 'mediaInsideCard mutation was missed');
         await columnStyle.evaluate(element => element.remove());
-        console.log('AK23 hero self-check: 3/3 hero geometry mutations detected.');
+        const cropStyle = await page.addStyleTag({ content: '.gym-page .gym-hero figure img { height: 80px; object-fit: cover; }' });
+        assert.equal((await page.evaluate(inspectHeroAlignment)).photoUncropped, false, 'photoUncropped mutation was missed');
+        await cropStyle.evaluate(element => element.remove());
+        console.log('AK23 hero self-check: 4/4 hero geometry mutations detected.');
       }
     } finally {
       await page.close();

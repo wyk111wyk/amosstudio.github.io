@@ -1,0 +1,56 @@
+/* Amos Studio component library v1.3.3. Fixed text sizes use rem equivalents
+   so the library's 16px-root scale also responds to enlarged site text. */
+@layer tokens {
+  :root {
+    --type-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --fw-400: 400;
+    --fw-550: 550;
+    --fw-600: 600;
+    --fw-650: 650;
+    --fw-700: 700;
+    --radius-card: 1rem;
+    --radius-control: .625rem;
+    --radius-pill: 999px;
+    --grid-gap-standard: 16px;
+    --card-title-gap: 10px;
+    --card-paragraph-gap: 8px;
+    --control-height-touch: 44px;
+    --control-height-compact: 32px;
+    --fs-page-title: clamp(1.5rem, 2.5vw, 2.25rem);
+    --fw-page-title: var(--fw-700);
+    --lh-page-title: 1.2;
+    --ls-page-title: -.03em;
+    --fs-section-title: clamp(1.25rem, 1.8vw, 1.5rem);
+    --fw-section-title: var(--fw-700);
+    --lh-section-title: 1.25;
+    --ls-section-title: -.02em;
+    --fs-section-subtitle: .9375rem;
+    --fw-section-subtitle: var(--fw-400);
+    --lh-section-subtitle: 1.55;
+    --ls-section-subtitle: normal;
+    --fs-card-title: 1.125rem;
+    --fw-card-title: var(--fw-650);
+    --lh-card-title: 1.35;
+    --ls-card-title: normal;
+    --fs-card-body: .9375rem;
+    --fw-card-body: var(--fw-400);
+    --lh-card-body: 1.55;
+    --ls-card-body: normal;
+    --fs-inline-expand-link: .9375rem;
+    --fw-inline-expand-link: var(--fw-400);
+    --lh-inline-expand-link: 1.55;
+    --ls-inline-expand-link: normal;
+    --fs-metric-value: .75rem;
+    --fw-metric-value: var(--fw-550);
+    --lh-metric-value: 1.4;
+    --ls-metric-value: normal;
+    --fs-meta-label: .75rem;
+    --fw-meta-label: var(--fw-550);
+    --lh-meta-label: 1.4;
+    --ls-meta-label: normal;
+    --fs-button-label: .875rem;
+    --fw-button-label: var(--fw-600);
+    --lh-button-label: 1.2;
+    --ls-button-label: normal;
+  }
+}

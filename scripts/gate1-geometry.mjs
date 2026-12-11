@@ -83,6 +83,7 @@ export function inspectHeroAlignment() {
   const hero = document.querySelector('.gym-hero');
   const copy = document.querySelector('.gym-hero-copy');
   const media = document.querySelector('.gym-hero figure');
+  const image = media.querySelector('img');
   const brand = document.querySelector('.gym-hero .ak23-brand');
   const title = document.querySelector('.gym-hero h1');
   const actions = document.querySelector('.gym-hero .actions');
@@ -101,6 +102,7 @@ export function inspectHeroAlignment() {
   const heroBox = box(hero);
   const copyBox = box(copy);
   const mediaBox = box(media);
+  const imageBox = box(image);
   const heroStyle = getComputedStyle(hero);
   const tracks = heroStyle.gridTemplateColumns.split(' ').map(value => parseFloat(value)).filter(Number.isFinite);
   const mediaTrack = tracks.length > 1 ? tracks[1] : null;
@@ -148,6 +150,11 @@ export function inspectHeroAlignment() {
     buttons: buttons.length,
     topAnchorAligned: anchor ? Math.abs(anchor.getBoundingClientRect().top - mediaBox.top) <= 1 : false,
     bottomAnchorAligned: lastButton ? Math.abs(lastButton.getBoundingClientRect().bottom - mediaBox.bottom) <= 1 : false,
+    copyTallerThanMedia: copyBox.height > mediaBox.height + 1,
+    copyBottomAligned: lastButton ? close(lastButton.getBoundingClientRect().bottom, copyBox.bottom) : false,
+    photoUncropped: image.complete && image.naturalWidth > 0
+      && close(imageBox.height, imageBox.width * image.naturalHeight / image.naturalWidth)
+      && close(imageBox.height, mediaBox.height),
     mediaInsideCard: !(mediaTrack !== null && mediaBox.width > mediaTrack + 1)
       && mediaBox.right <= contentRight + 1 && mediaBox.left >= contentLeft - 1,
   };

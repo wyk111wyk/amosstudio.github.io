@@ -30,6 +30,7 @@ await mkdir(join(dist, 'js'), { recursive: true });
 await Promise.all(['site.mjs', 'assessment.mjs', 'assessment-engine.mjs', 'gym.mjs']
   .map(file => cp(join(root, 'src', file), join(dist, 'js', file))));
 await Promise.all([
+  cp(join(root, 'src/styles/tokens.css'), join(dist, 'css/tokens.css')),
   cp(join(root, 'src/pages/home.css'), join(dist, 'css/home.css')),
   cp(join(root, 'src/pages/app.css'), join(dist, 'css/app.css')),
   cp(join(root, 'src/components/content-cards.css'), join(dist, 'css/content-cards.css')),
@@ -66,6 +67,8 @@ await emitPage({
   body: gymPage({ store, levels, faq, download: gymApp.download }),
   structuredData: gymSchema(store),
   className: 'gym-page',
+  componentTokens: true,
+  stylesheet: 'content-cards.css',
   script: 'gym.mjs',
 });
 await emitPage({
@@ -74,6 +77,7 @@ await emitPage({
   title: 'L1–L6 科学训练自测',
   description: 'AK23 六维训练评估，按年龄、性别与训练目标计算 L1–L6 分级。身体数据全程在浏览器内处理。',
   body: assessmentPage(),
+  componentTokens: true,
   script: 'assessment.mjs',
 });
 
@@ -100,6 +104,7 @@ for (const { file, cover, description } of [...gymArticles, ...policyArticles]) 
   await emitPage({
     path,
     brand: 'gym',
+    componentTokens: file !== 'privacydeal',
     title,
     description,
     body: articlePage({

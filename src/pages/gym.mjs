@@ -42,9 +42,9 @@ function copyButton(text, label, action) {
 }
 
 function entryCard({ platform, title, description, actions }) {
-  return `<article class="card entry-card">
-    <div class="entry-heading"><p class="eyebrow">${platform}</p><h3>${title}</h3></div>
-    <p>${description}</p>
+  return `<article class="card content-card entry-card">
+    <div class="entry-heading"><p class="eyebrow">${platform}</p><h3 class="content-card-title">${title}</h3></div>
+    <p class="content-card-body">${description}</p>
     <div class="actions" data-toolbar>${actions}</div>
   </article>`;
 }

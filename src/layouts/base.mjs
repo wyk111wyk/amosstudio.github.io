@@ -7,7 +7,7 @@ export function canonicalFor(path) {
 }
 
 export function baseLayout({ path, title, description, body, apps, store, structuredData, className = '', script, brand,
-  navigation, stylesheet, footerQuote }) {
+  navigation, stylesheet, footerQuote, componentTokens }) {
   const prefix = path.includes('/') ? '../' : './';
   const canonical = canonicalFor(path);
   const pageTitle = path === 'index.html' ? title : title + ' · Amos Studio';
@@ -34,7 +34,7 @@ export function baseLayout({ path, title, description, body, apps, store, struct
 <link rel="canonical" href="${canonical}">
 <link rel="icon" type="image/png" href="${prefix}favicon.png">
 <link rel="stylesheet" href="${prefix}css/fonts.css">
-<link rel="stylesheet" href="${prefix}css/site.css">${stylesheet ? `\n<link rel="stylesheet" href="${prefix}css/${stylesheet}">` : ''}
+<link rel="stylesheet" href="${prefix}css/site.css">${componentTokens ? `\n<link rel="stylesheet" href="${prefix}css/tokens.css">` : ''}${stylesheet ? `\n<link rel="stylesheet" href="${prefix}css/${stylesheet}">` : ''}
 <script type="module" src="${prefix}js/site.mjs"></script>
 ${script ? `<script type="module" src="${prefix}js/${script}"></script>` : ''}
 ${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
