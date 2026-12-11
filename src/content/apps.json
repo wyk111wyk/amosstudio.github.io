@@ -948,100 +948,36 @@
             "height": 874,
             "alt": "Amos评论集的桌面评论小组件截图"
           },
-          "cards": [
-            {
-              "title": "小组件查看评论",
-              "text": [
-                {
-                  "type": "paragraph",
-                  "text": "在桌面上查看已经上架的应用评论。"
-                },
-                {
-                  "type": "paragraph",
-                  "text": "先在 Amos评论集里关注应用，再用桌面小组件查看 App Store 用户留言。"
-                },
-                {
-                  "type": "item",
-                  "label": "添加应用",
-                  "text": "关注你想跟进的应用。"
-                },
-                {
-                  "type": "item",
-                  "label": "桌面查看",
-                  "text": "在小组件里及时查看评论。"
-                }
-              ]
-            },
-            {
-              "title": "多应用小组件",
-              "text": [
-                {
-                  "type": "paragraph",
-                  "text": "一个小组件可以显示多个应用的评论。"
-                },
-                {
-                  "type": "paragraph",
-                  "text": "把几个关注的应用放进同一个桌面小组件。"
-                },
-                {
-                  "type": "item",
-                  "label": "多个应用",
-                  "text": "选择要关注的应用。"
-                },
-                {
-                  "type": "item",
-                  "label": "同屏查看",
-                  "text": "在一个小组件里查看这些应用的评论。"
-                }
-              ]
-            },
-            {
-              "title": "星级与版本筛选",
-              "text": [
-                {
-                  "type": "paragraph",
-                  "text": "按星级或应用版本查看评论。"
-                },
-                {
-                  "type": "paragraph",
-                  "text": "筛出你关心的评分或版本，集中阅读对应的用户反馈。"
-                },
-                {
-                  "type": "item",
-                  "label": "星级筛选",
-                  "text": "按评论星级查看。"
-                },
-                {
-                  "type": "item",
-                  "label": "版本筛选",
-                  "text": "按应用版本查看。"
-                }
-              ]
-            },
-            {
-              "title": "切换评论地区",
-              "text": [
-                {
-                  "type": "paragraph",
-                  "text": "查看不同国家和地区的 App Store 评论。"
-                },
-                {
-                  "type": "paragraph",
-                  "text": "在应用详情底部切换国家或地区，再查看该地区的留言。"
-                },
-                {
-                  "type": "item",
-                  "label": "选择地区",
-                  "text": "在详情页底部切换。"
-                },
-                {
-                  "type": "item",
-                  "label": "查看留言",
-                  "text": "阅读所选国家或地区的评论。"
-                }
-              ]
-            }
-          ]
+            "text": [
+              {
+                "type": "paragraph",
+              "text": "集中查看已关注应用的 App Store 官方评论。"
+              },
+              {
+                "type": "paragraph",
+              "text": "先在 Amos评论集里添加想关注的已上架应用，再添加评论小组件。"
+              },
+              {
+                "type": "item",
+                "label": "桌面看评论",
+                "text": "直接在桌面及时查看最新留言。"
+              },
+              {
+                "type": "item",
+                "label": "多应用同看",
+                "text": "一个小组件可显示多个应用的评论。"
+              },
+              {
+                "type": "item",
+                "label": "星级版本筛选",
+                "text": "按评论星级或应用版本筛选留言。"
+              },
+              {
+                "type": "item",
+                "label": "切换评论地区",
+                "text": "在应用详情底部切换国家或地区，查看当地评论。"
+              }
+            ]
         },
         {
           "id": "unique-features",

@@ -1,7 +1,5 @@
 @import "./studio-v133.css";
 
-.amos-review #review-widget .media-copy + .media-copy { margin-block-start: var(--card-gap); }
-
 @media (width >= 768px) {
   .amos-review #review-widget { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
 }

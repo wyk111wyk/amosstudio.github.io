@@ -1,4 +1,3 @@
-import { escapeHtml } from '../components/html.mjs';
 import {
   cardCopy, faqAccordion, imageLightbox,
   mediaCard, productHero, sectionHeading, textCard,
@@ -13,20 +12,13 @@ function reviewSection(id, title, body) {
 
 export function amosReviewPage(app, prefix) {
   const { about } = app;
-  const sections = app.sections.map(({ component, id, title, cards, image, questions }) => {
+  const sections = app.sections.map(({ component, id, title, cards, image, questions, text }) => {
     if (component === 'faq') {
       return reviewSection(id, title, faqAccordion(questions, 'review-faq'));
     }
     if (component === 'media-split') {
-      const copy = cards.map((card, index) => {
-        const cardId = `${id}-${index + 1}`;
-        return `<section class="media-copy" aria-labelledby="${cardId}-title">
-          <div class="heading-row"><h3 id="${cardId}-title">${escapeHtml(card.title)}</h3></div>
-          ${cardCopy(cardId, card.text)}
-        </section>`;
-      }).join('');
       return reviewSection(id, title, mediaCard({
-        id: 'review-widget', title, copy, prefix, media: image,
+        id: 'review-widget', title, copy: cardCopy(id, text), prefix, media: image,
         variant: 'split', mediaFirst: true, labelledBy: `${id}-title`,
       }));
     }
