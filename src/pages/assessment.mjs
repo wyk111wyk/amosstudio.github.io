@@ -7,11 +7,13 @@ function number(name, label, min, max, { step = 'any', required = false } = {}) 
 }
 
 function rating(name, label, descriptions = ['尚未建立', '刚起步', '已有基础', '稳定熟练', '高阶', '长期专精']) {
-  return `<label class="assessment-field">${label}
-    <select name="${name}">
-      <option value="">暂不评估</option>
-      ${descriptions.map((text, i) => `<option value="${i + 1}">${text}</option>`).join('')}
-    </select>
+  return `<label class="assessment-field select-field">${label}
+    <span class="select-wrap">
+      <select name="${name}">
+        <option value="">暂不评估</option>
+        ${descriptions.map((text, i) => `<option value="${i + 1}">${text}</option>`).join('')}
+      </select>
+    </span>
   </label>`;
 }
 
@@ -38,10 +40,12 @@ export function assessmentPage() {
       <section class="card assessment-step" data-full-row>
         <h2>第 1 步 · 基本信息与目标轨道</h2>
         <div class="assessment-fields profile-fields">
-          <label class="assessment-field">性别
-            <select name="sex" required>
-              <option value="">请选择</option><option value="male">男</option><option value="female">女</option>
-            </select>
+          <label class="assessment-field select-field">性别
+            <span class="select-wrap">
+              <select name="sex" required>
+                <option value="">请选择</option><option value="male">男</option><option value="female">女</option>
+              </select>
+            </span>
           </label>
           ${number('age', '年龄（岁）', 13, 120, { step: 1, required: true })}
           ${number('height', '身高（cm）', 50, 260, { required: true })}
@@ -53,10 +57,12 @@ export function assessmentPage() {
         <p id="assessment-age-note" hidden>未满 16 周岁仅作科普自测，入馆须满 16 周岁。</p>
         <fieldset class="track-fields">
           <legend>选择 1 条主修和最多 2 条辅修</legend>
-          <label class="assessment-field track-primary">主修轨道
-            <select name="primary">
-              ${Object.entries(tracks).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}
-            </select>
+          <label class="assessment-field select-field track-primary">主修轨道
+            <span class="select-wrap">
+              <select name="primary">
+                ${Object.entries(tracks).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}
+              </select>
+            </span>
           </label>
           <p class="muted">按优先顺序勾选辅修。</p>
           <div class="track-options">

@@ -4,7 +4,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { inspectPage } from './gate1-geometry.mjs';
+import { inspectGymPositions, inspectGymResponsive, inspectHeroAlignment, inspectPage } from './gate1-geometry.mjs';
 import { assessmentPath, gymArticles, gymPath, hardHtmlPaths, policyArticles } from './paths.mjs';
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
@@ -27,9 +27,12 @@ const server = createServer(async (req, res) => {
 
 const gymRoute = {
   path: '/' + gymPath, brand: 'gym',
-  required: ['.gym-hero', '.store-card summary', '#science .science-book img', '.faq summary', '#policies a', '[data-copy]'],
-  grids: ['access', 'steps', 'science-dimensions', 'levels', 'gallery', 'features'].map(name => `[data-grid="${name}"]`),
-  toolbars: ['.gym-hero .actions', '.entry-card .actions', '#policies .actions', '#science .actions'],
+  required: ['.gym-hero', '.gym-hero [data-lightbox]', '#store h2', '#store .store-card summary',
+    '#store #gallery [data-lightbox]', '#guide h2', '#guide img', '.faq summary',
+    'footer a[href="../amosgym-actiondeal.html"]', '.entry-card [data-copy]', '#science .section-title-row a.button'],
+  grids: ['access', 'steps', 'science-dimensions', 'levels', 'store-gallery', 'guide-topics']
+    .map(name => `[data-grid="${name}"]`),
+  toolbars: ['.gym-hero .actions', '.entry-card .actions', '#science .actions'],
 };
 const assessmentRoute = {
   path: '/' + assessmentPath, brand: 'gym',
@@ -38,8 +41,9 @@ const assessmentRoute = {
   toolbars: ['#assessment-form .actions'],
 };
 const routes = [
-  { path: '/', required: ['.studio-hero', '#applist-title', '[data-grid="apps"]'],
-    grids: ['[data-grid="apps"]', '[data-grid="platform"]', '[data-grid="studio-focus"]'], toolbars: ['.studio-hero .actions'] },
+  { path: '/', required: ['.studio-hero picture img', '#applist-title', '[data-grid="apps"]',
+    '#platform h2', '#feature h2', '#design h2', '#quote', '#about a[href="./amosgym-actiondeal.html"]'],
+    grids: ['[data-grid="apps"]', '[data-grid="platform"]', '[data-grid="home-features"]'], toolbars: ['.home-actions'] },
   gymRoute,
   assessmentRoute,
   ...gymArticles.map(({ file, cover }) => ({
@@ -57,7 +61,11 @@ const routes = [
     '/amosreview.html': 'review',
     '/simple-amosvoice.html': 'voice',
   }).map(([path, brand]) => ({
-    path, brand, required: ['.app-hero h1', '.app-feature', '.app-hero .app-media img'], toolbars: ['.app-hero .actions'],
+    path, brand, required: ['.app-hero h1', '.app-hero .app-media img', ...(brand === 'time'
+      ? ['.media-carousel-card[data-variant="split"]', '#feature-tools img', '#feature-cards img', '#feature-stats img',
+        '#feature-records img', '#app-introduction[data-variant="full-row-note"]',
+        '#unique-features .media-tile[data-variant="vertical"]', '#app-faq summary', 'footer #quote blockquote']
+      : ['.app-feature'])], toolbars: ['.app-hero .actions'],
   })),
 ];
 assert.deepEqual(routes.map(({ path }) => path.endsWith('/') ? path + 'index.html' : path).map(path => path.slice(1)).sort(),
@@ -155,7 +163,7 @@ const copyLabels = ['小程序名称「AK23运动馆」', 'App Store 下载链�
 
 async function checkCopy(page, index, { manual = false } = {}) {
   const label = copyLabels[index];
-  const button = page.locator('[data-copy]').nth(index);
+  const button = page.locator('.entry-card [data-copy]').nth(index);
   const card = button.locator('xpath=ancestor::article[contains(@class, "entry-card")]');
   const status = page.locator('.site-hud');
   const heights = async () => Promise.all((await page.locator('.entry-card').all())
@@ -303,7 +311,129 @@ async function inspectAssessment(page) {
   await page.locator('#assessment-retry').click();
   page.off('request', onRequest);
   const storageAfter = await storageKeys();
+  const selectAudit = await page.locator('#assessment-form select').evaluateAll(selects => {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const token = parseFloat(rootStyle.getPropertyValue('--control-padding-inline')) * parseFloat(rootStyle.fontSize);
+    const px = value => Math.round(value * 100) / 100;
+    return selects.map(select => {
+      const wrap = select.closest('.select-wrap');
+      const style = getComputedStyle(select);
+      const arrow = wrap ? getComputedStyle(wrap, '::after') : null;
+      const rect = select.getBoundingClientRect();
+      const wrapRect = wrap?.getBoundingClientRect();
+      const border = parseFloat(style.borderRightWidth);
+      const padding = parseFloat(style.paddingRight);
+      const arrowInset = arrow ? parseFloat(arrow.insetInlineEnd) : NaN;
+      const arrowWidth = arrow ? parseFloat(arrow.width) : NaN;
+      return {
+        name: select.name,
+        hasWrapper: Boolean(wrap),
+        appearance: style.appearance,
+        arrowDisplay: arrow?.display,
+        arrowVisibility: arrow?.visibility,
+        arrowMask: Boolean(arrow && arrow.maskImage !== 'none'),
+        arrowPointer: arrow?.pointerEvents,
+        arrowInset: px(arrowInset),
+        arrowWidth: px(arrowWidth),
+        borderRight: px(border),
+        paddingRight: px(padding),
+        token: px(token),
+        width: px(rect.width),
+        height: px(rect.height),
+        wrapSameWidth: wrapRect ? Math.abs(wrapRect.width - rect.width) <= 1 : false,
+        arrowGapFromBorderBox: px(arrowInset),
+        arrowGapFromBorderLine: px(arrowInset - border),
+        textArrowGap: px(border + padding - arrowInset - arrowWidth),
+      };
+    });
+  });
+  const selectFailures = selectAudit.filter(item =>
+    !item.hasWrapper || item.appearance !== 'none' || item.arrowDisplay === 'none'
+    || item.arrowVisibility === 'hidden' || !item.arrowMask || item.arrowPointer !== 'none'
+    || Math.abs(item.arrowGapFromBorderBox - item.token) > .5
+    || item.textArrowGap < 4 || !item.wrapSameWidth || item.height < 39.5);
+  const selectChecks = [];
+  selectChecks.push(report('assessment selects share the scoped arrow and project padding net gap',
+    selectAudit.length === 10 && selectFailures.length === 0,
+    [JSON.stringify({ count: selectAudit.length, failures: selectFailures, sample: selectAudit[0] })]));
+
+  const selectStates = await page.evaluate(() => {
+    const sex = document.querySelector('select[name="sex"]');
+    const primary = document.querySelector('select[name="primary"]');
+    const wrap = sex.closest('.select-wrap');
+    sex.disabled = true;
+    const disabledArrow = getComputedStyle(wrap, '::after');
+    const disabled = {
+      opacity: parseFloat(disabledArrow.opacity),
+      display: disabledArrow.display,
+      selectOpacity: parseFloat(getComputedStyle(sex).opacity),
+    };
+    sex.disabled = false;
+
+    const original = primary.value;
+    const longOption = new Option('这是一个用于验证长选项不会碰到箭头的超长训练轨道名称', '__long__');
+    primary.add(longOption);
+    primary.value = '__long__';
+    const style = getComputedStyle(primary);
+    const canvas = document.createElement('canvas').getContext('2d');
+    canvas.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const textWidth = canvas.measureText(longOption.text).width;
+    const contentWidth = primary.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const arrow = getComputedStyle(primary.closest('.select-wrap'), '::after');
+    const rect = primary.getBoundingClientRect();
+    const arrowLeft = rect.right - parseFloat(arrow.insetInlineEnd) - parseFloat(arrow.width);
+    const contentRight = rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+    const long = {
+      textWidth: Math.round(textWidth * 100) / 100,
+      contentWidth: Math.round(contentWidth * 100) / 100,
+      arrowGap: Math.round((arrowLeft - contentRight) * 100) / 100,
+      clipped: textWidth > contentWidth,
+    };
+    primary.remove(longOption);
+    primary.value = original;
+
+    document.documentElement.dir = 'rtl';
+    const rtlArrow = getComputedStyle(sex.closest('.select-wrap'), '::after');
+    const rtlRect = sex.getBoundingClientRect();
+    const rtl = {
+      insetInlineEnd: parseFloat(rtlArrow.insetInlineEnd),
+      leftGap: Math.round((rtlRect.left + parseFloat(rtlArrow.insetInlineEnd)) * 100) / 100,
+    };
+    document.documentElement.dir = '';
+    return { disabled, long, rtl };
+  });
+  const keyboardSelect = page.locator('select[name="sex"]');
+  await keyboardSelect.focus();
+  const keyboardFocus = await keyboardSelect.evaluate(element => {
+    const style = getComputedStyle(element);
+    return {
+      focused: document.activeElement === element,
+      focusVisible: element.matches(':focus-visible'),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: parseFloat(style.outlineWidth),
+    };
+  });
+  await page.keyboard.press('Tab');
+  const keyboardMoved = await page.evaluate(() => document.activeElement !== document.querySelector('select[name="sex"]'));
+  const selectBox = await page.locator('select[name="sex"]').boundingBox();
+  await page.mouse.click(selectBox.x + selectBox.width - 20, selectBox.y + selectBox.height / 2);
+  const arrowClickFocus = await page.evaluate(() => document.activeElement === document.querySelector('select[name="sex"]'));
+  selectChecks.push(report('assessment select keeps its arrow visible when disabled',
+    selectStates.disabled.display !== 'none' && selectStates.disabled.opacity <= .6,
+    [JSON.stringify(selectStates.disabled)]));
+  selectChecks.push(report('assessment long option stays clear of the arrow',
+    selectStates.long.arrowGap >= 4,
+    [JSON.stringify(selectStates.long)]));
+  selectChecks.push(report('assessment RTL arrow follows the logical inline-end padding',
+    Math.abs(selectStates.rtl.insetInlineEnd - selectAudit[0].token) <= .5,
+    [JSON.stringify({ rtl: selectStates.rtl, token: selectAudit[0].token })]));
+  selectChecks.push(report('assessment select keeps native keyboard operation and focus ring',
+    keyboardMoved && keyboardFocus.focused && keyboardFocus.focusVisible
+    && keyboardFocus.outlineStyle !== 'none' && keyboardFocus.outlineWidth >= 2
+    && arrowClickFocus,
+    [JSON.stringify({ keyboardMoved, keyboardFocus, arrowClickFocus })]));
   return [
+    ...selectChecks,
     report('assessment age and track selection', teen && senior && trackLimit && trackUnlocked, [lockedNote]),
     report('assessment track limit note and disabled label',
       lockedNote.split('\n')[0] === '已选满 2 条辅修上限；取消任一已选项后可改选其他轨道'
@@ -348,7 +478,7 @@ async function inspectControls(page, route, theme) {
   await page.keyboard.press('Escape');
   const closedAndFocused = await summary.evaluate(element =>
     !element.parentElement.open && document.activeElement === element);
-  checks.push(report('navbarMenuEscape', open && menuLinks === 7 && closedAndFocused,
+  checks.push(report('navbarMenuEscape', open && menuLinks === (route.path === '/' ? 5 : 7) && closedAndFocused,
     [`open=${open}, visibleLinks=${menuLinks}, closedAndFocused=${closedAndFocused}`]));
 
   if (route.path === '/') {
@@ -362,16 +492,26 @@ async function inspectControls(page, route, theme) {
     const groups = await page.locator('[data-grid="apps"]').evaluateAll(grids => grids.map(grid => [
       grid.children.length, getComputedStyle(grid).gridTemplateColumns.split(' ').length,
     ]));
-    const expected = await page.evaluate(() => innerWidth >= 768 ? [[3, 3], [2, 2], [6, 3]] : [[3, 1], [2, 1], [6, 1]]);
+    const columns = page.viewportSize().width >= 992 ? 4 : 2;
+    const expected = [[4, columns], [2, columns], [6, columns]];
     checks.push(report('homepage app group columns', JSON.stringify(groups) === JSON.stringify(expected),
       [JSON.stringify(groups)]));
+    if (page.viewportSize().width < 768) {
+      await page.keyboard.press('Escape');
+      const navToggle = page.locator('#nav-toggle');
+      const collapsed = await navToggle.evaluate(element =>
+        element.getAttribute('aria-expanded') === 'false' && document.activeElement === element);
+      checks.push(report('homepage outer navigation Escape', collapsed && await summary.isHidden(),
+        ['Navigation did not collapse and restore focus to the mobile toggle']));
+    }
   }
   if (route === gymRoute) {
     const logoClass = theme === 'dark' ? '.logo-dark' : '.logo-light';
-    checks.push(report('AK23 theme logo', await page.locator('.ak23-brand img:visible').count() === 1
-      && await page.locator('.ak23-brand ' + logoClass).isVisible(), ['Incorrect AK23 logo for active theme']));
+    const showHeroLogo = page.viewportSize().width >= 1024;
+    checks.push(report('AK23 theme logo', await page.locator('.ak23-brand img:visible').count() === Number(showHeroLogo)
+      && await page.locator('.ak23-brand ' + logoClass).isVisible() === showHeroLogo, ['Incorrect AK23 logo for viewport or theme']));
     await withClipboard(async () => {
-      const count = await page.locator('[data-copy]').count();
+      const count = await page.locator('.entry-card [data-copy]').count();
       checks.push(report('copy button count', count === copyLabels.length, [`Expected two copy buttons, got ${count}`]));
       for (const index of [0, 1, 0]) checks.push(...await checkCopy(page, index));
       await page.keyboard.press('Escape');
@@ -383,15 +523,129 @@ async function inspectControls(page, route, theme) {
     await store.locator('summary').click();
     const expanded = await facts.isVisible();
     const parking = await facts.textContent();
+    await withClipboard(async () => {
+      await store.locator('[data-copy]').click();
+      await page.waitForFunction(() => document.querySelector('.site-hud span').textContent === '已复制：门店地址');
+      checks.push(report('store address clipboard', await page.evaluate(() => navigator.clipboard.readText()) ===
+        '浙江省诸暨市暨阳街道滨江北路45-3号', ['Store address copy differs']));
+      await page.keyboard.press('Escape');
+    });
     await store.locator('summary').click();
+    const factNames = await facts.locator('dt').allTextContents();
     checks.push(report('store details default closed and expand', initiallyClosed && expanded
-      && parking.includes('路边免费划线停车位') && await facts.isHidden(), ['Store details did not toggle']));
+      && parking.includes('路边免费划线停车位') && parking.includes('07:00–22:00')
+      && factNames.join() === '门店地址,营业时间,联系客服' && await facts.isHidden(),
+    ['Store details did not toggle or lost its structured facts']));
+    const mainText = await page.locator('main').innerText();
+    checks.push(report('redundant venue paragraph removed', !mainText.includes('自助营业。场馆有更衣空间与储物柜'),
+      ['The removed venue paragraph returned']));
     const entry = page.locator('.faq details').first();
     await entry.locator('summary').click();
     const openFaq = await entry.evaluate(element => element.open);
     checks.push(report('faqToggle', openFaq, ['FAQ did not open']));
+    checks.push(...await inspectGymMedia(page));
   }
   if (route === assessmentRoute) checks.push(...await inspectAssessment(page));
+  return checks;
+}
+
+async function inspectGymMedia(page) {
+  const checks = [];
+  await page.keyboard.press('End');
+  const lastFaq = page.locator('.faq summary').last();
+  checks.push(report('FAQ keyboard traversal', await lastFaq.evaluate(element => element === document.activeElement),
+    ['End did not focus the last question']));
+
+  const axes = await page.locator('.gym-stack').evaluate(element => {
+    const { left, right, width } = element.getBoundingClientRect();
+    return width <= 1216 && [...element.children].every(section => {
+      const bounds = section.getBoundingClientRect();
+      return Math.abs(bounds.left - left) <= 1 && Math.abs(bounds.right - right) <= 1;
+    });
+  });
+  checks.push(report('AK23 shared 76rem axis', axes, ['Top-level module edges diverge']));
+
+  const dialog = page.locator('.image-lightbox');
+  const heroPhoto = page.locator('.gym-hero [data-lightbox]');
+  await heroPhoto.click();
+  checks.push(report('hero lightbox opens as single image', await dialog.isVisible()
+    && await dialog.locator('[data-step]:visible').count() === 0, ['Hero lightbox state differs']));
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => document.activeElement.matches('.gym-hero [data-lightbox]'));
+  checks.push(report('lightbox returns focus', await heroPhoto.evaluate(element => element === document.activeElement),
+    ['Lightbox did not restore focus']));
+
+  const gallery = page.locator('#gallery');
+  const galleryOnly = await page.locator('#store > #gallery').count() === 1
+    && await page.locator('#store > .store-card').count() === 1
+    && await page.locator('.gallery-grid').count() === 1
+    && await page.locator('[data-media-carousel], .gallery-views, .gallery-slides, .media-thumbs').count() === 0;
+  checks.push(report('store facts and single photo grid share a module', galleryOnly, ['Extra store or carousel component']));
+  const gridGeometry = await gallery.locator('.gallery-grid').evaluate(element => {
+    const photos = [...element.querySelectorAll('[data-lightbox]')];
+    const firstWidth = photos[0].getBoundingClientRect().width;
+    const uniquePhotos = new Set(photos.map(photo => photo.getAttribute('href')));
+    return photos.length === 9 && uniquePhotos.size === 9 && element.scrollWidth <= element.clientWidth + 1 && photos.every(photo => {
+      const { width, height } = photo.getBoundingClientRect();
+      return Math.abs(width - height) <= 1 && Math.abs(firstWidth - width) <= 1
+        && getComputedStyle(photo.querySelector('img')).objectFit === 'contain';
+    });
+  });
+  checks.push(report('gallery square frames without overflow', gridGeometry, ['Gallery frames differ or overflow']));
+  const photo = gallery.locator('[data-lightbox]').nth(1);
+  await photo.click();
+  await page.keyboard.press('ArrowRight');
+  checks.push(report('gallery lightbox keyboard navigation', await dialog.locator('.lightbox-status span').textContent() === '3 / 9',
+    ['ArrowRight did not select the third photo']));
+  await dialog.locator('.lightbox-close').click();
+  await page.waitForFunction(() => document.activeElement.matches('#gallery [data-lightbox]'));
+  checks.push(report('gallery lightbox returns focus to its opener',
+    await photo.evaluate(element => document.activeElement === element), ['Gallery focus returned to the wrong photo']));
+
+  const obsoleteSections = page.locator('main :is(#about-ak23, #policies, .membership-note, .feature-carousel)');
+  checks.push(report('removed three body modules', await obsoleteSections.count() === 0,
+    ['Obsolete section, card or anchor remains']));
+  const guide = page.locator('.gym-stack > #guide');
+  const guideTitles = await guide.locator('.guide-topics h3').allTextContents();
+  const expectedGuideTitles = ['开始之前', '训练前准备与评估', '有效训练原理', '训练方案制定', '高质量训练日', '六个基础动作精讲'];
+  const guideText = await guide.innerText();
+  checks.push(report('standalone guide has the original cover, six topics and member entry copy',
+    JSON.stringify(guideTitles) === JSON.stringify(expectedGuideTitles)
+      && await guide.locator('img[src$="/trainbook-cover.webp"]').isVisible()
+      && guideText.includes('免费解锁阅读完整版'),
+    [JSON.stringify(guideTitles)]));
+  const guideButtons = await guide.locator('.actions, a.button, a[href="#access"], a[href*="apps.apple.com"]').count();
+  checks.push(report('approved guide entry button stays removed',
+    guideButtons === 0 && !guideText.includes('查看小程序与 App 入口'),
+    [`Guide still renders ${guideButtons} entry control(s)`]));
+  const accessCards = page.locator('#access .entry-card');
+  const accessText = await accessCards.allInnerTexts();
+  checks.push(report('real App and mini program entries stay in the access section',
+    await accessCards.count() === 2
+      && accessText[0].includes('AK23运动馆') && accessText[1].includes('App Store')
+      && await page.locator('#access .entry-card a[href^="https://apps.apple.com/"]').count() === 1
+      && await page.locator('#access .entry-card [data-copy]').count() === 2,
+    [accessText.join(' | ') || 'Access entry cards missing']));
+  await page.locator('main a[href="#gallery"]').click();
+  checks.push(report('in-page gallery link resolves within the store module', new URL(page.url()).hash === '#gallery',
+    ['Gallery anchor differs']));
+
+  const [assessmentResponse] = await Promise.all([
+    page.waitForNavigation(), page.getByRole('link', { name: '开始自测', exact: true }).click(),
+  ]);
+  checks.push(report('section title action opens the assessment', assessmentResponse?.ok()
+    && new URL(page.url()).pathname === '/' + assessmentPath && await page.locator('#assessment-form').isVisible(),
+  ['Assessment navigation failed']));
+  await page.goBack();
+
+  const ruleLink = page.locator('footer a[href="../amosgym-actiondeal.html"]');
+  const [ruleResponse] = await Promise.all([
+    page.waitForNavigation(), ruleLink.click(),
+  ]);
+  checks.push(report('footer rules link opens the policy document',
+    ruleResponse?.ok() && /会员行为守则/.test(await page.locator('.prose h1').textContent()),
+    ['Footer policy navigation failed']));
   return checks;
 }
 
@@ -419,6 +673,15 @@ async function checkRoute(context, origin, route, width, theme) {
       await Promise.allSettled(document.getAnimations().map(animation => animation.finished));
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
+    if (route.path === '/' && width < 768) {
+      const toggle = page.locator('#nav-toggle');
+      const nav = page.locator('#home-nav-actions');
+      const startsCollapsed = await nav.isHidden() && await toggle.getAttribute('aria-expanded') === 'false';
+      await toggle.click();
+      checks.push(report('homepage outer navigation opens from its collapsed default',
+        startsCollapsed && await nav.isVisible() && await toggle.getAttribute('aria-expanded') === 'true',
+        ['Incorrect mobile navigation state']));
+    }
     checks.push(...await page.evaluate(inspectPage, specification(route, width, theme)));
     if (!route.passthrough) {
       checks.push(...await inspectBrand(page, route, theme));
@@ -500,6 +763,116 @@ async function verifyGeometryMutations(browser, origin) {
   }
 }
 
+async function verifyGymResponsive(browser, origin) {
+  const failures = [];
+  const check = (condition, message) => { if (!condition) failures.push(message); };
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({ colorScheme: theme });
+    try {
+      await page.goto(origin + gymRoute.path);
+      await page.evaluate(() => document.fonts.ready);
+      const themeLogo = `logo-${theme}`;
+      let normalTextSize;
+      for (const [width, percent] of [320, 360, 361, 375, 390, 767, 768, 1023, 1024, 1440]
+        .map(width => [width, 100]).concat([[768, 200]])) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.locator('html').evaluate((root, value) => { root.style.fontSize = value + '%'; }, percent);
+        const actual = await page.evaluate(inspectGymResponsive);
+        const positions = await page.evaluate(inspectGymPositions);
+        const hero = await page.evaluate(inspectHeroAlignment);
+        const label = `${width}px ${percent}% ${theme}`;
+        check(actual.width === width, `${label} viewport reports ${actual.width}px`);
+        check(actual.scrollWidth === width, `${label} document overflow ${actual.scrollWidth}px > ${width}px`);
+        check(actual.allTextFits, `${label} guide text leaves its container or is clipped`);
+        check(positions.heroOrder, `${label} hero copy and photo are out of order`);
+        check(positions.assessmentPosition, `${label} assessment button is off the right end of the section title row`);
+        check(positions.entryLogoFree, `${label} entry cards have a logo or reserved space`);
+        check(JSON.stringify(actual.visibleHeaderLogos) === JSON.stringify([themeLogo]), `${label} header logo`);
+        check(JSON.stringify(actual.visibleHeroLogos) === JSON.stringify(width < 1024 ? [] : [themeLogo]),
+          `${label} hero logo`);
+        check(hero.order, `${label} hero column order or shared axis is wrong`);
+        check(hero.textIssues.length === 0, `${label} hero text does not wrap inside its container: ${hero.textIssues.join('; ')}`);
+        if (hero.narrow) {
+          check(hero.topDelta > 0, `${label} narrow hero photo must stay above the copy block`);
+        } else {
+          check(hero.topAnchorAligned,
+            `${label} wide hero ${hero.anchorName} top must align with the photo top edge (delta ${hero.topDelta})`);
+          check(hero.bottomAnchorAligned,
+            `${label} wide hero last action row must align with the photo bottom edge (delta ${hero.bottomDelta})`);
+          check(hero.mediaInsideCard,
+            `${label} wide hero photo leaves its ${hero.mediaTrack}px grid column`
+            + ` (width ${hero.mediaWidth}, left delta ${hero.mediaLeftDelta}, right delta ${hero.mediaRightDelta})`);
+        }
+        if (width < 1024) {
+          check(!actual.heroBrandDisplayed && actual.heroBrandHeight === 0 && Math.abs(actual.headingOffset) <= 1,
+            `${label} hidden logo leaves a reserved row`);
+        } else {
+          check(actual.heroBrandDisplayed && actual.heroBrandHeight > 0 && actual.headingOffset > actual.heroBrandHeight,
+            `${label} visible logo layout`);
+        }
+        if (width === 768 && percent === 100) normalTextSize = actual.textSize;
+        if (width === 768 && percent === 200) check(actual.textSize === normalTextSize * 2, `${label} guide text scale`);
+        const { copy, photo, button } = positions;
+        console.log(`AK23 responsive: ${label} · guide ${actual.columns} at ${actual.textSize}px · hero logo ${actual.heroBrandHeight}px`
+          + ` · photo ${photo.left},${photo.top} / copy ${copy.left},${copy.top} · assessment right ${button.right}`
+          + ` · hero ${hero.anchorName}Δ${hero.topDelta} btnΔ${hero.bottomDelta}`
+          + ` · media ${hero.mediaWidth}/${hero.mediaTrack} outside=${hero.mediaOutsideCard}`);
+      }
+
+      if (theme === 'light') {
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.locator('html').evaluate(root => { root.style.fontSize = ''; });
+        const mutations = [
+          ['heroOrder', '.page-hero-banner > .hero-media { order: 0 }'],
+          ['assessmentPosition', '#science .section-title-row .actions { transform: translateX(-8px) }'],
+          ['entryLogoFree', '.entry-heading { padding-inline-start: 56px }'],
+        ];
+        for (const [check, css] of mutations) {
+          const style = await page.addStyleTag({ content: css });
+          assert.equal((await page.evaluate(inspectGymPositions))[check], false, `${check} mutation was missed`);
+          await style.evaluate(element => element.remove());
+        }
+        console.log('AK23 responsive self-check: 3/3 position mutations detected.');
+      }
+      if (theme === 'light') {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.locator('html').evaluate(root => { root.style.fontSize = ''; });
+        const baseline = await page.evaluate(inspectHeroAlignment);
+        assert(baseline.topAnchorAligned && baseline.bottomAnchorAligned && baseline.mediaInsideCard,
+          'Hero anchor control fixture must pass: ' + JSON.stringify(baseline));
+        const heroMutations = [
+          ['topAnchorAligned', '.gym-page .gym-hero .ak23-brand { margin-block-start: 14px }'],
+          ['bottomAnchorAligned', '.page-hero-banner .page-hero-copy > .actions { margin-block-end: 20px }'],
+        ];
+        for (const [check, css] of heroMutations) {
+          const style = await page.addStyleTag({ content: css });
+          const mutated = await page.evaluate(inspectHeroAlignment);
+          assert.equal(mutated[check], false, `${check} mutation was missed`);
+          await style.evaluate(element => element.remove());
+        }
+        // The photo only outgrows its grid column where the copy column drives the
+        // row height, so the column guard is checked at such a width.
+        await page.setViewportSize({ width: 1024, height: 900 });
+        const columnBaseline = await page.evaluate(inspectHeroAlignment);
+        assert(columnBaseline.mediaInsideCard,
+          'Hero column control fixture must pass: ' + JSON.stringify(columnBaseline));
+        const columnStyle = await page.addStyleTag({ content: '.gym-page .gym-hero figure { max-width: none; }' });
+        const columnMutated = await page.evaluate(inspectHeroAlignment);
+        assert.equal(columnMutated.mediaInsideCard, false, 'mediaInsideCard mutation was missed');
+        await columnStyle.evaluate(element => element.remove());
+        console.log('AK23 hero self-check: 3/3 hero geometry mutations detected.');
+      }
+    } finally {
+      await page.close();
+    }
+  }
+  if (failures.length) {
+    console.log(`AK23 responsive: ${failures.length} failed checks`);
+    for (const failure of failures) console.log('  ✗ ' + failure);
+  }
+  return failures;
+}
+
 await stat(dist);
 await new Promise((ready, reject) => {
   server.once('error', reject);
@@ -512,6 +885,7 @@ try {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
   });
   await verifyGeometryMutations(browser, origin);
+  const responsiveFailures = await verifyGymResponsive(browser, origin);
   const matrix = [390, 768, 1024, 1440].flatMap(width => ['light', 'dark'].map(theme => ({ width, theme })));
   const results = await Promise.all(matrix.map(async ({ width, theme }) => {
     const context = await browser.newContext({
@@ -546,7 +920,8 @@ try {
     console.log(`${width}px ${theme}: ${pages.length}/${routes.length} pages · ${counts.passed} passed · ${counts.failed} failed · ${counts.not_run} not run`);
   }
   console.log(`Gate 1: ${results.length * routes.length} page runs · ${passed} passed · ${failed} failed · ${notRun} not run`);
-  if (failed || notRun) process.exitCode = 1;
+  if (responsiveFailures.length) console.log(`Gate 1 responsive: ${responsiveFailures.length} failed checks`);
+  if (failed || notRun || responsiveFailures.length) process.exitCode = 1;
 } finally {
   await browser?.close();
   await new Promise((ready, reject) => server.close(error => error ? reject(error) : ready()));

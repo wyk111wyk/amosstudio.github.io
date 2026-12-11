@@ -6,7 +6,8 @@ export function canonicalFor(path) {
   return siteUrl + (path === 'index.html' ? '/' : '/' + path.replace(/\/index\.html$/, '/'));
 }
 
-export function baseLayout({ path, title, description, body, apps, store, structuredData, className = '', script, brand }) {
+export function baseLayout({ path, title, description, body, apps, store, structuredData, className = '', script, brand,
+  navigation, stylesheet, footerQuote }) {
   const prefix = path.includes('/') ? '../' : './';
   const canonical = canonicalFor(path);
   const pageTitle = path === 'index.html' ? title : title + ' · Amos Studio';
@@ -33,16 +34,16 @@ export function baseLayout({ path, title, description, body, apps, store, struct
 <link rel="canonical" href="${canonical}">
 <link rel="icon" type="image/png" href="${prefix}favicon.png">
 <link rel="stylesheet" href="${prefix}css/fonts.css">
-<link rel="stylesheet" href="${prefix}css/site.css">
+<link rel="stylesheet" href="${prefix}css/site.css">${stylesheet ? `\n<link rel="stylesheet" href="${prefix}css/${stylesheet}">` : ''}
 <script type="module" src="${prefix}js/site.mjs"></script>
 ${script ? `<script type="module" src="${prefix}js/${script}"></script>` : ''}
 ${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
 </head>
 <body class="${className}">
 <a class="skip-link" href="#main">跳到正文</a>
-${navbar(prefix, path, apps, store)}
+${navbar(prefix, path, apps, store, navigation)}
 <main id="main">${body}</main>
-${footer(prefix)}
+${footer(prefix, { home: path === 'index.html', quote: footerQuote })}
 <div class="site-hud" role="status" aria-live="polite" aria-atomic="true" hidden>
   <svg aria-hidden="true" class="hud-check" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 12 5 5L20 6"/></svg>
   <svg aria-hidden="true" class="hud-notice" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/></svg>

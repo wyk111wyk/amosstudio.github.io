@@ -1,24 +1,28 @@
 import { blogUrl, escapeHtml } from './html.mjs';
 
-export function navbar(prefix, path, apps, store) {
-  const pages = [
+export function navbar(prefix, path, apps, store, navigation) {
+  const pages = navigation?.items ?? [
     { path: 'amosgym/amosgym.html', name: store.alternateName },
     ...apps,
     { path: 'index.html#amos-elevation', name: 'Amos查海拔' },
   ];
-  return `<header class="site-header">
+  const label = navigation ? 'Amos系列应用介绍' : 'Amos Studio';
+  return `<header class="site-header"${navigation ? ' id="navigation"' : ''}>
   <nav class="shell navbar" aria-label="主导航">
     <a class="brand" href="${prefix}index.html" aria-label="Amos Studio 首页">
-      <img class="logo-light" src="${prefix}img/Logo-Black.webp" alt="Amos Studio" width="206" height="42">
-      <img class="logo-dark" src="${prefix}img/Logo-White.webp" alt="Amos Studio" width="206" height="42">
-    </a>
-    <div class="nav-actions" data-toolbar>
-      <a class="button button-quiet nav-home" href="${prefix}index.html"${path === 'index.html' ? ' aria-current="page"' : ''}>首页</a>
+      <img class="logo-light" src="${prefix}img/Logo-Black.webp" alt="${label}" width="206" height="42">
+      <img class="logo-dark" src="${prefix}img/Logo-White.webp" alt="${label}" width="206" height="42">${navigation ? `<span>${label}</span>` : ''}
+    </a>${navigation ? `
+    <button id="nav-toggle" class="button button-quiet" type="button" aria-controls="home-nav-actions" aria-expanded="false" aria-label="Toggle navigation">
+      <svg aria-hidden="true" viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h28M2 16h28M2 23h28"/></svg>
+    </button>` : ''}
+    <div class="nav-actions"${navigation ? ' id="home-nav-actions"' : ''} data-toolbar>
+      <a class="button button-quiet nav-home" href="${prefix}index.html"${path === 'index.html' ? ' aria-current="page"' : ''}>${navigation ? '主页' : '首页'}</a>
       <details class="nav-menu">
         <summary class="button button-quiet">应用</summary>
-        <ul>${pages.map(app => `<li><a href="${prefix}${app.path}"${path === app.path ? ' aria-current="page"' : ''}>${escapeHtml(app.name)}</a></li>`).join('')}</ul>
+        <ul>${pages.map(app => `<li><a href="${app.href ?? prefix + app.path}"${path === app.path ? ' aria-current="page"' : ''}>${escapeHtml(app.name)}</a></li>`).join('')}</ul>
       </details>
-      <a class="button button-quiet" href="${blogUrl}">博客</a>
+      <a class="button button-quiet" href="${blogUrl}">${navigation ? 'Blogs' : '博客'}</a>
       <button class="button button-quiet theme-toggle" type="button" aria-label="切换网站主题">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
           <path class="moon" d="M20 14.4A8.5 8.5 0 0 1 9.6 4 8.5 8.5 0 1 0 20 14.4Z"/>

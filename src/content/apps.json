@@ -111,6 +111,7 @@
     {
       "path": "amostime/amostime.html",
       "brand": "time",
+      "presentation": "standard",
       "name": "Amos时间志",
       "description": "时间管理者的全能工具箱",
       "hero": {
@@ -122,203 +123,272 @@
           {
             "file": "Device Combine AmosTime.webp",
             "width": 1140,
-            "height": 659
+            "height": 659,
+            "alt": "Amos时间志在 Apple 设备上的界面"
           }
         ],
         "links": [],
-        "summary": "把重要项目排进日程，用番茄钟执行，再从时间日记回顾和调整。"
+        "summary": "把重要项目排进日程，用番茄钟执行，再从时间日记回顾和调整。",
+        "variant": "product",
+        "icon": {
+          "file": "icon_AmosTime.webp",
+          "width": 245,
+          "height": 245,
+          "alt": "Amos时间志应用图标"
+        },
+        "emphasis": "设置主要项目和计划时间，通过执行进行记录，在结束后回溯并改进。"
       },
       "sections": [
         {
           "title": "核心功能",
+          "component": "section-header",
           "text": [],
           "images": [],
           "links": []
         },
         {
-          "title": "整合时间管理工具",
+          "title": "全能工具的整合",
+          "id": "feature-tools",
+          "component": "media-carousel",
+          "subtitle": "重要的时间管理工具任意挑选",
+          "layout": "split",
+          "mediaPlacement": "start",
           "text": [
             {
               "type": "paragraph",
-              "text": "把计时、目标进度和日常记录放在同一个工作流里。"
+              "text": "这是一款将大量时间管理工具合而为一的功能型软件。这是一款Pro向的工具。通过精巧的设计将番茄钟、时间记录、目标管理、睡眠记录、待办事项、统计查看、白噪声、日记、可视化等有机的结合在了一起，协同工作，帮助用户进行时间管理。\n软件的核心功能是精准而便捷的计时⏲，除此之外，与关联的数据统计、目标管理、日常记录等辅助工具一同形成了有机的整体，帮助用户寻找和建立适合自己的时间管理方案。\n不同的用户可以有完全不同的使用方法和使用场景。"
             },
             {
               "type": "item",
-              "text": "按项目安排番茄钟，可搭配白噪声"
+              "text": "可以作为时间记录的工具，就像前苏联生物学家柳比歇夫的时间日志"
             },
             {
               "type": "item",
-              "text": "把目标拆成可执行的子项"
+              "text": "可以作为个人的目标和进度管理工具，分解子项并逐一完成"
             },
             {
               "type": "item",
-              "text": "记录阅读、运动与睡眠"
+              "text": "可以作为番茄钟，关联项目并开启白噪声，让工作更专心"
+            },
+            {
+              "type": "item",
+              "text": "可以管理阅读进度、固定的运动和瑜伽项目、睡眠和小憩等"
             }
           ],
           "images": [
             {
               "file": "Tools.webp",
               "width": 535,
-              "height": 451
+              "height": 451,
+              "alt": "时间管理工具界面"
             }
           ],
           "links": []
         },
         {
           "title": "卡片功能栏",
+          "id": "feature-cards",
+          "component": "media-carousel",
+          "subtitle": "在使用上任意组合需要的功能和样式",
+          "layout": "split",
+          "mediaPlacement": "end",
           "text": [
             {
               "type": "paragraph",
-              "text": "在设置里挑选需要的卡片，自定首页功能与数据展示方式。"
+              "text": "多种功能如何根据需要进行挑选和使用，软件采用了『卡片』设计。用户可以在设置中选取需要的卡片功能，相应的部分就会出现在首页，点击进行功能的使用。而没有选择的部分就会隐藏起来，直到被用户选中。\n除了功能的卡片之外，在数据统计的页面也可以选择展示方式的卡片，用户通过卡片可以打造完全符合自身需求的时间管理系统。"
             },
             {
               "type": "item",
-              "text": "添加快捷计时或习惯打卡"
+              "text": "内置大量与时间管理相关的工具，自定义需要的组合"
             },
             {
               "type": "item",
-              "text": "显示量化目标或自我激励提示"
+              "text": "在打造工作流的同时也是在自定义页面的呈现方式"
+            },
+            {
+              "type": "item",
+              "text": "卡片功能包含快捷计时、座右铭、习惯打卡、自我激励、量化目标等"
             }
           ],
           "images": [
             {
               "file": "Cards.webp",
               "width": 555,
-              "height": 333
+              "height": 333,
+              "alt": "卡片功能栏界面"
             }
           ],
           "links": []
         },
         {
-          "title": "回顾时间分配",
+          "title": "丰富的回溯数据",
+          "id": "feature-stats",
+          "component": "media-carousel",
+          "subtitle": "多种形式查看记录，便于改进计划",
+          "layout": "split",
+          "mediaPlacement": "start",
           "text": [
             {
               "type": "paragraph",
-              "text": "用列表、统计和图表查看时间都花在了哪些项目上。"
+              "text": "统计模块分为列表、统计和图表，分别可以展示每天的时间记录详情，不同类型的表格统计，以及根据时间段区分的项目分别用时总计。在这个页面用户可以查看任意组合的记录细节，了解自己对时间的使用和分配。\n除了在应用内查看，用户也可以选择导出所有记录和日记，然后在大屏上进行统计和存储。"
             },
             {
               "type": "item",
-              "text": "按时段查看，从分钟到全年"
+              "text": "通过列表、图表多种形式查看"
             },
             {
               "type": "item",
-              "text": "导出时间记录与日记"
+              "text": "选择时段查看时间支出，优化时间分配"
+            },
+            {
+              "type": "item",
+              "text": "可以调节从分钟到年度的跨度进行查看"
             }
           ],
           "images": [
             {
               "file": "Stats.webp",
               "width": 535,
-              "height": 451
+              "height": 451,
+              "alt": "时间记录统计界面"
             }
           ],
           "links": []
         },
         {
-          "title": "计时自动录入",
+          "title": "便捷记录：使用即录入",
+          "id": "feature-records",
+          "component": "media-carousel",
+          "subtitle": "通过开启番茄钟进行任务，自动生成时间日记",
+          "layout": "split",
+          "mediaPlacement": "end",
           "text": [
             {
               "type": "paragraph",
-              "text": "按项目开启番茄钟，结束后自动生成对应的时间记录。"
+              "text": "软件将时间记录这件事情做到了几乎极致，底层是一种无感的记录方式。只要用户根据计划进行番茄钟工作，结束后这段时间就会自动记录。\n除此之外，当然可以手动录入和修改、设置快捷的一键录入、挑选一部刚看完的电影根据时间读取自动录入、自动检测运动和睡眠数据进行导入等。多种工具可以让时间的记录不再繁琐。"
             },
             {
               "type": "item",
-              "text": "忘记关闭时可恢复计划用时"
+              "text": "不怕开启计时后忘记关闭，可以一键恢复计划时间"
             },
             {
               "type": "item",
-              "text": "保留项目、子项及备注信息"
+              "text": "任务记录包含子项和备注等丰富的信息"
             },
             {
               "type": "item",
-              "text": "追踪单个项目的累计投入"
+              "text": "追踪单个项目的时间进展，查看自己在不同领域的累计投入"
             }
           ],
           "images": [
             {
               "file": "Records.webp",
               "width": 555,
-              "height": 468
+              "height": 468,
+              "alt": "番茄钟与时间日记界面"
             }
           ],
           "links": []
         },
         {
           "title": "独有特性",
-          "text": [],
-          "images": [],
-          "links": []
-        },
-        {
-          "title": "随手补记",
-          "text": [
+          "id": "unique-features",
+          "component": "text-grid",
+          "cards": [
             {
-              "type": "paragraph",
-              "text": "漏记的事项可以直接添加到时间记录。"
-            }
-          ],
-          "images": [
+              "title": "丰富的时间记录方式",
+              "text": [
+                {
+                  "type": "item",
+                  "text": "通过完成番茄钟自动记录，或手动添加"
+                },
+                {
+                  "type": "item",
+                  "text": "直接导入健康数据中的运动和正念记录"
+                },
+                {
+                  "type": "item",
+                  "text": "使用快捷计时的卡片，设置常用的录入项"
+                },
+                {
+                  "type": "item",
+                  "text": "从Apple Watch添加时间"
+                },
+                {
+                  "type": "item",
+                  "text": "导入一场电影，系统会自动获取电影的时长"
+                },
+                {
+                  "type": "item",
+                  "text": "使用Siri的快捷指令进行计时"
+                }
+              ],
+              "images": [
+                {
+                  "file": "check.webp",
+                  "width": 106,
+                  "height": 104,
+                  "alt": ""
+                }
+              ]
+            },
             {
-              "file": "check.webp",
-              "width": 106,
-              "height": 104
-            }
-          ],
-          "links": []
-        },
-        {
-          "title": "记录分享",
-          "text": [
+              "title": "数据可导出&URL Scheme",
+              "text": [
+                {
+                  "type": "paragraph",
+                  "text": "所有时间记录和子项等都可导出为TEXT或CSV格式，也可以包含习惯的打卡。所有日记都可以Markdown格式导出。\n这不是一个封闭的系统，我也希望时间志可以成为用户工作流中间的一个重要环节。因此软件很早就支持了大量功能的URL Scheme，可以跨应用使用，当然也支持了Siri操作。"
+                }
+              ],
+              "images": [
+                {
+                  "file": "share.webp",
+                  "width": 106,
+                  "height": 99,
+                  "alt": ""
+                }
+              ]
+            },
             {
-              "type": "paragraph",
-              "text": "将完成的记录分享给他人，方便交流时间安排。"
-            }
-          ],
-          "images": [
+              "title": "富文本日记",
+              "text": [
+                {
+                  "type": "paragraph",
+                  "text": "围绕着时间日志，用户还可以记录私人日记。不仅可以在日记中插入图片，还能够导入时间记录，让写日记变得更加容易。\n对于不想写日记的日子，用户甚至可以仅记录每日心情，这会在日历上用不同的颜色展示出来。"
+                }
+              ],
+              "images": [
+                {
+                  "file": "recordnote.webp",
+                  "width": 106,
+                  "height": 96,
+                  "alt": ""
+                }
+              ]
+            },
             {
-              "file": "share.webp",
-              "width": 106,
-              "height": 99
+              "title": "同步和备份",
+              "text": [
+                {
+                  "type": "paragraph",
+                  "text": "时间志能够通过iCloud进行数据和设置的同步，而且可以分开设置。由于使用iCloud，所以用户无需注册和登录账号，自动会在所有属于用户的设备中同步数据。\n除此之外，数据可以进行手动和定期的备份，也能够导出备份数据，并导入恢复。"
+                }
+              ],
+              "images": [
+                {
+                  "file": "sync.webp",
+                  "width": 106,
+                  "height": 90,
+                  "alt": ""
+                }
+              ]
             }
-          ],
-          "links": []
-        },
-        {
-          "title": "为记录添加备注",
-          "text": [
-            {
-              "type": "paragraph",
-              "text": "在时间日记里补充背景或感想，回顾时能看懂当时在做什么。"
-            }
-          ],
-          "images": [
-            {
-              "file": "recordnote.webp",
-              "width": 106,
-              "height": 96
-            }
-          ],
-          "links": []
-        },
-        {
-          "title": "多设备同步",
-          "text": [
-            {
-              "type": "paragraph",
-              "text": "在支持的设备上接续查看和管理时间记录。"
-            }
-          ],
-          "images": [
-            {
-              "file": "sync.webp",
-              "width": 106,
-              "height": 90
-            }
-          ],
-          "links": []
+          ]
         },
         {
           "title": "常见问题",
+          "id": "app-faq",
+          "component": "faq",
           "questions": [
             {
               "question": "适合什么样的用户？",
@@ -340,7 +410,12 @@
             }
           ]
         }
-      ]
+      ],
+      "backToTop": true,
+      "quote": {
+        "text": "The people who are crazy enough to think they can change the world are the ones who do.",
+        "author": "Steve Jobs"
+      }
     },
     {
       "path": "amospoem.html",

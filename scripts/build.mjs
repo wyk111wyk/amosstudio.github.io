@@ -9,7 +9,7 @@ import { appPage } from '../src/pages/app.mjs';
 import { assessmentPage } from '../src/pages/assessment.mjs';
 import { articlePage } from '../src/pages/article.mjs';
 import { gymPage, gymSchema, storeAddress, storeHours } from '../src/pages/gym.mjs';
-import { homePage } from '../src/pages/home.mjs';
+import { homePage, homeNavigation } from '../src/pages/home.mjs';
 import { assessmentPath, gymArticles, gymPath, hardPaths, policyArticles, staticHardPaths } from './paths.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -27,8 +27,17 @@ await rm(dist, { recursive: true, force: true });
 await cp(staticDir, dist, { recursive: true, filter: source => !source.endsWith('/.DS_Store') });
 await cp(join(root, 'src/styles/site.css'), join(dist, 'css/site.css'));
 await mkdir(join(dist, 'js'), { recursive: true });
-await Promise.all(['site.mjs', 'assessment.mjs', 'assessment-engine.mjs']
+await Promise.all(['site.mjs', 'assessment.mjs', 'assessment-engine.mjs', 'gym.mjs']
   .map(file => cp(join(root, 'src', file), join(dist, 'js', file))));
+await Promise.all([
+  cp(join(root, 'src/pages/home.css'), join(dist, 'css/home.css')),
+  cp(join(root, 'src/pages/app.css'), join(dist, 'css/app.css')),
+  cp(join(root, 'src/components/content-cards.css'), join(dist, 'css/content-cards.css')),
+  cp(join(root, 'src/components/media-carousel-interactions.mjs'), join(dist, 'js/media-carousel-interactions.mjs')),
+  cp(join(root, 'src/components/detail-accordion-interactions.mjs'), join(dist, 'js/detail-accordion-interactions.mjs')),
+  cp(join(root, 'src/pages/detail-interactions.mjs'), join(dist, 'js/detail-interactions.mjs')),
+  cp(join(root, 'src/pages/home-interactions.mjs'), join(dist, 'js/home-interactions.mjs')),
+]);
 
 const sitemapPaths = new Set(['amosconsole/index.html']);
 async function emitPage(options) {
@@ -41,9 +50,13 @@ async function emitPage(options) {
 
 await emitPage({
   path: 'index.html',
-  title: 'Amos系列应用介绍 · Amos Studio',
-  description: '探索 Amos Studio 的 Apple 原生应用与 AK23 自助健身房，包括 Amos时间志、Amos诗词和 Amos助理。',
-  body: homePage(apps.groups),
+  title: 'Amos系列应用介绍',
+  description: '有关Amos系列应用的理念和介绍',
+  body: homePage(),
+  className: 'studio-home',
+  navigation: homeNavigation,
+  stylesheet: 'home.css',
+  script: 'home-interactions.mjs',
 });
 await emitPage({
   path: gymPath,
@@ -53,6 +66,7 @@ await emitPage({
   body: gymPage({ store, levels, faq, download: gymApp.download }),
   structuredData: gymSchema(store),
   className: 'gym-page',
+  script: 'gym.mjs',
 });
 await emitPage({
   path: assessmentPath,
@@ -71,6 +85,9 @@ for (const app of apps.details) {
     title: app.name,
     description: app.description,
     body: appPage(app, prefix, apps.details.filter(other => other.path !== app.path)),
+    stylesheet: app.hero.variant === 'product' ? 'app.css' : undefined,
+    script: app.presentation === 'standard' ? 'detail-interactions.mjs' : undefined,
+    footerQuote: app.presentation === 'standard' ? app.quote : undefined,
   });
 }
 
@@ -90,7 +107,6 @@ for (const { file, cover, description } of [...gymArticles, ...policyArticles]) 
       prefix: policy ? './' : '../',
       cover,
       title,
-      policy,
     }),
   });
 }

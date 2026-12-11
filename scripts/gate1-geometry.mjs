@@ -1,4 +1,158 @@
 // Serialized by Playwright. Keep browser-only helpers inside this function.
+export function inspectGymResponsive() {
+  const root = document.documentElement;
+  const guide = document.querySelector('#guide .guide-card');
+  const topics = guide.querySelector('.guide-topics');
+  const cards = [...topics.children];
+  const heroBrand = document.querySelector('.gym-hero .ak23-brand');
+  const heroHeading = document.querySelector('.gym-hero h1');
+  const headerBrand = document.querySelector('.navbar .brand');
+  const headingOffset = heroHeading.getBoundingClientRect().top - heroHeading.parentElement.getBoundingClientRect().top;
+  const visible = element => element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible';
+  const available = guide.getBoundingClientRect();
+  const guideBounds = topics.getBoundingClientRect();
+  const allTextFits = cards.length === 6 && cards.every(card => {
+    const bounds = card.getBoundingClientRect();
+    return card.scrollWidth <= card.clientWidth + 1 && [...card.querySelectorAll('h3, p')].every(text => {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = [...range.getClientRects()];
+      return text.textContent.trim().length > 0 && visible(text) && lines.length > 0
+        && lines.every(line => line.left >= bounds.left - 1 && line.right <= bounds.right + 1
+          && line.top >= bounds.top - 1 && line.bottom <= bounds.bottom + 1);
+    });
+  });
+  const guideAllowsOverflow = [guide, topics, ...cards, ...topics.querySelectorAll('h3, p')].every(element => {
+    const style = getComputedStyle(element);
+    return style.overflowX === 'visible' && style.overflowY === 'visible' && style.webkitLineClamp === 'none';
+  });
+  return {
+    width: root.clientWidth,
+    scrollWidth: root.scrollWidth,
+    textSize: parseFloat(getComputedStyle(topics.querySelector('p')).fontSize),
+    columns: getComputedStyle(topics).gridTemplateColumns,
+    allTextFits: allTextFits && guideAllowsOverflow && guideBounds.left >= available.left - 1
+      && guideBounds.right <= available.right + 1,
+    headingOffset,
+    heroBrandDisplayed: getComputedStyle(heroBrand).display !== 'none',
+    heroBrandHeight: heroBrand.getBoundingClientRect().height,
+    visibleHeroLogos: [...heroBrand.querySelectorAll('img')].filter(visible).map(image => image.className),
+    visibleHeaderLogos: [...headerBrand.querySelectorAll('img')].filter(visible).map(image => image.className),
+  };
+}
+
+export function inspectGymPositions() {
+  const bounds = element => element?.getBoundingClientRect().toJSON() ?? null;
+  const copy = bounds(document.querySelector('.gym-hero-copy'));
+  const photo = bounds(document.querySelector('.gym-hero figure'));
+  const titleRow = document.querySelector('#science .section-title-row');
+  const row = bounds(titleRow);
+  const title = bounds(titleRow?.querySelector('h2'));
+  const button = bounds(titleRow?.querySelector('a.button'));
+  const science = bounds(document.querySelector('#science'));
+  const entries = [...document.querySelectorAll('#access .entry-card')].map(card => {
+    const heading = card.querySelector('.entry-heading');
+    const style = getComputedStyle(card);
+    const cardBounds = bounds(card);
+    return {
+      logos: card.querySelectorAll('img, picture, .entry-heading svg, .button-store svg').length,
+      leftInset: cardBounds.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+      topInset: cardBounds.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop),
+      heading: bounds(heading),
+      label: bounds(heading?.querySelector('.eyebrow')),
+    };
+  });
+  const width = document.documentElement.clientWidth;
+  const narrow = matchMedia('(width < 768px)').matches;
+  const close = (a, b) => Math.abs(a - b) <= 1;
+  return {
+    width, scrollWidth: document.documentElement.scrollWidth, narrow, copy, photo, row, title, button, science, entries,
+    heroOrder: Boolean(copy?.height && photo?.height && (narrow
+      ? photo.bottom <= copy.top && close(photo.left, copy.left) && close(photo.right, copy.right)
+      : copy.right <= photo.left && Math.min(photo.bottom, copy.bottom) > Math.max(photo.top, copy.top))),
+    assessmentPosition: Boolean(row?.height && science && title?.height && button?.height && button.width >= 44
+      && button.height >= 44 && title.right <= button.left && close(button.right, row.right)
+      && close(button.right, science.right) && close(title.top + title.height / 2, button.top + button.height / 2)),
+    entryLogoFree: entries.length === 2 && entries.every(({ logos, leftInset, topInset, heading, label }) =>
+      logos === 0 && heading && label?.height && close(heading.left, leftInset) && close(heading.top, topInset)
+      && close(label.left, leftInset) && close(label.top, topInset)),
+  };
+}
+
+export function inspectHeroAlignment() {
+  const hero = document.querySelector('.gym-hero');
+  const copy = document.querySelector('.gym-hero-copy');
+  const media = document.querySelector('.gym-hero figure');
+  const brand = document.querySelector('.gym-hero .ak23-brand');
+  const title = document.querySelector('.gym-hero h1');
+  const actions = document.querySelector('.gym-hero .actions');
+  const buttons = [...(actions?.querySelectorAll('.button') ?? [])];
+  const box = element => {
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height };
+  };
+  const close = (a, b) => Math.abs(a - b) <= 1;
+  const narrow = matchMedia('(width < 768px)').matches;
+  const brandVisible = Boolean(brand && getComputedStyle(brand).display !== 'none' && brand.getClientRects().length > 0);
+  const anchor = brandVisible ? brand : title;
+  const anchorName = brandVisible ? 'logo' : 'title';
+  const lastButton = buttons.at(-1);
+  const heroBox = box(hero);
+  const copyBox = box(copy);
+  const mediaBox = box(media);
+  const heroStyle = getComputedStyle(hero);
+  const tracks = heroStyle.gridTemplateColumns.split(' ').map(value => parseFloat(value)).filter(Number.isFinite);
+  const mediaTrack = tracks.length > 1 ? tracks[1] : null;
+  const contentRight = heroBox.right - parseFloat(heroStyle.borderRightWidth) - parseFloat(heroStyle.paddingRight);
+  const contentLeft = heroBox.left + parseFloat(heroStyle.borderLeftWidth) + parseFloat(heroStyle.paddingLeft);
+
+  // Text must wrap inside its own container: no line may cross the content box, no clipping.
+  const textIssues = [];
+  for (const element of document.querySelectorAll(
+    '.gym-hero h1, .gym-hero .lead, .gym-hero .hero-subtitle, .gym-hero .hero-meta, .gym-hero .button')) {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    const left = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+    const right = rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const lines = [...range.getClientRects()].filter(line => line.width > 1 && line.height > 1);
+    if (!lines.length) continue;
+    const escaped = lines.filter(line => line.left < left - 1 || line.right > right + 1);
+    const clipped = (style.overflowY !== 'visible' || style.overflowX !== 'visible')
+      && (element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1);
+    if (escaped.length || clipped) {
+      textIssues.push(`${element.className || element.tagName}: escaped=${escaped.length} clipped=${clipped}`);
+    }
+  }
+
+  const order = narrow
+    ? mediaBox.bottom <= copyBox.top && close(mediaBox.left, copyBox.left) && close(mediaBox.right, copyBox.right)
+    : copyBox.right <= mediaBox.left + 1
+      && Math.min(mediaBox.bottom, copyBox.bottom) > Math.max(mediaBox.top, copyBox.top);
+
+  return {
+    narrow,
+    anchorName,
+    topDelta: anchor ? anchor.getBoundingClientRect().top - mediaBox.top : null,
+    bottomDelta: lastButton ? lastButton.getBoundingClientRect().bottom - mediaBox.bottom : null,
+    mediaWidth: mediaBox.width,
+    mediaTrack,
+    mediaRightDelta: mediaBox.right - contentRight,
+    mediaLeftDelta: mediaBox.left - contentLeft,
+    mediaOverflowsColumn: mediaTrack !== null && mediaBox.width > mediaTrack + 1,
+    mediaOutsideCard: mediaBox.right > contentRight + 1 || mediaBox.left < contentLeft - 1,
+    order,
+    textIssues,
+    buttons: buttons.length,
+    topAnchorAligned: anchor ? Math.abs(anchor.getBoundingClientRect().top - mediaBox.top) <= 1 : false,
+    bottomAnchorAligned: lastButton ? Math.abs(lastButton.getBoundingClientRect().bottom - mediaBox.bottom) <= 1 : false,
+    mediaInsideCard: !(mediaTrack !== null && mediaBox.width > mediaTrack + 1)
+      && mediaBox.right <= contentRight + 1 && mediaBox.left >= contentLeft - 1,
+  };
+}
+
 export function inspectPage(spec) {
   const checks = [];
   const record = (check, count, failures = []) => checks.push({

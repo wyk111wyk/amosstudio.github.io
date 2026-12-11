@@ -1,0 +1,104 @@
+@layer components {
+  .content-card {
+    padding: 1.25rem;
+    border-radius: 1.125rem;
+    box-shadow: 0 4px 14px rgb(15 33 38 / .045);
+  }
+
+  .content-card-title {
+    color: var(--text);
+    font: 720 1.375rem/1.22 system-ui, -apple-system, "PingFang SC", sans-serif;
+    letter-spacing: -.022em;
+    overflow-wrap: anywhere;
+  }
+
+  .content-card-body, .media-card-summary, .media-card-toggle {
+    color: var(--muted);
+    font: 400 1rem/1.48 system-ui, -apple-system, "PingFang SC", sans-serif;
+    overflow-wrap: anywhere;
+  }
+
+  .content-card-body { max-width: 68ch; }
+  .content-card-body > ul { padding-inline-start: 1.3rem; margin-block: 0; }
+  .content-card-body > * + *, .content-card-body li + li { margin-block-start: .375rem; }
+
+  .media-carousel-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .media-card-copy { min-width: 0; display: flex; flex-direction: column; }
+  .media-card-subtitle { margin-block-start: .75rem; color: var(--text); font-size: 1rem; font-weight: 650; line-height: 1.48; }
+  .media-card-disclosure { margin-block-start: .75rem; }
+  .media-card-summary:not([hidden]) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    max-width: 68ch;
+  }
+
+  .media-card-toggle {
+    appearance: none;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    cursor: pointer;
+    min-height: 44px;
+    padding: 0;
+    text-align: start;
+  }
+
+  .media-card-toggle:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .15em; }
+  .media-card-actions { margin-block-start: auto; padding-block-start: 1rem; }
+  .media-carousel { min-width: 0; align-self: start; grid-row: 1; }
+  .media-carousel-stage { position: relative; height: clamp(10rem, 28vw, 16rem); }
+  .media-carousel-slide, .media-carousel-slide img { width: 100%; height: 100%; }
+  .media-carousel-slide img { object-fit: contain; }
+  .media-carousel-arrow, .media-carousel-count {
+    position: absolute;
+    background: rgb(17 25 28 / .72);
+    color: white;
+    border: 0;
+    border-radius: 999px;
+  }
+  .media-carousel-arrow { top: 50%; translate: 0 -50%; width: 44px; height: 44px; cursor: pointer; font-size: 1.5rem; }
+  .media-carousel-arrow[data-slide-step="-1"] { inset-inline-start: 8px; }
+  .media-carousel-arrow[data-slide-step="1"] { inset-inline-end: 8px; }
+  .media-carousel-count { inset-block-end: 8px; inset-inline-start: 50%; translate: -50%; padding: .125rem .5rem; opacity: .45; pointer-events: none; }
+  .media-carousel-stage:is(:hover, :focus-within) .media-carousel-count { opacity: 1; }
+  .media-carousel-thumbs { display: flex; flex-wrap: wrap; gap: .375rem; margin-block-start: .5rem; }
+  .media-carousel-thumbs button { width: 44px; height: 44px; border: 0; background: none; border-radius: .375rem; padding: 3px; cursor: pointer; }
+  .media-carousel-thumbs img { width: 100%; height: 100%; object-fit: contain; }
+  .media-carousel-thumbs [aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .text-info-card .content-card-body { margin-block-start: .75rem; }
+  .text-info-card .actions { margin-block-start: 1rem; }
+  .text-info-heading { display: flex; align-items: center; gap: .75rem; }
+  .text-info-heading img { width: 2.75rem; height: 2.75rem; flex: none; object-fit: contain; }
+
+  .media-tile { display: flex; flex-direction: column; gap: 1rem; }
+  .media-tile > img { inline-size: 6.625rem; block-size: 6.625rem; flex: none; object-fit: contain; }
+  .tile-copy { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .media-tile .heading-row { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+  .media-tile .media-copy { margin-block-start: .75rem; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .media-carousel-arrow { opacity: 0; pointer-events: none; }
+    .media-carousel-stage:is(:hover, :focus-within) .media-carousel-arrow { opacity: 1; pointer-events: auto; }
+  }
+
+  @media (min-width: 768px) {
+    .media-carousel-card {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+      gap: clamp(1.25rem, 4vw, 3.5rem);
+    }
+    .media-carousel-card:has([data-media-placement="start"]) {
+      grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    }
+    .media-card-copy { grid-row: 1; }
+    .media-carousel[data-media-placement="start"] { grid-column: 1; }
+    .media-carousel[data-media-placement="end"] { grid-column: 2; }
+  }
+}

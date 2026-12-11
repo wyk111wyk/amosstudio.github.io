@@ -5,11 +5,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { siteUrl } from '../src/components/html.mjs';
+import { footer } from '../src/components/footer.mjs';
 import { assessmentPath, hardHtmlPaths, hardPaths, staticHardPaths } from '../scripts/paths.mjs';
 import { assess } from '../src/assessment-engine.mjs';
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
 const staticDir = fileURLToPath(new URL('../static', import.meta.url));
+const content = JSON.parse(await readFile(new URL('../src/content/apps.json', import.meta.url), 'utf8'));
 const html = Object.fromEntries(await Promise.all(hardHtmlPaths.map(async path => [
   path, await readFile(join(dist, path), 'utf8'),
 ])));
@@ -39,6 +41,30 @@ function htmlAttributes(source, attribute) {
   return [...source.matchAll(new RegExp(`\\s${attribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'gi'))]
     .map(match => (match[1] ?? match[2]).replaceAll('&amp;', '&'));
 }
+
+test('every generated public page renders the shared footer and the authorization return page stays independent', async () => {
+  const outputs = (await readdir(dist, { recursive: true })).filter(path => path.endsWith('.html'));
+  assert.deepEqual(outputs.sort(), [...hardHtmlPaths].sort());
+  for (const path of outputs) {
+    const footers = html[path].match(/<footer\b[\s\S]*?<\/footer>/g) ?? [];
+    if (path === 'amosconsole/index.html') {
+      assert.deepEqual(footers, [], path);
+      continue;
+    }
+    const home = path === 'index.html';
+    const prefix = path.includes('/') ? '../' : './';
+    const quote = path === 'amostime/amostime.html'
+      ? content.details.find(app => app.path === path)?.quote : undefined;
+    assert.deepEqual(footers, [footer(prefix, { home, quote })], path);
+    const legal = footers[0].match(/<div class="footer-legal">([\s\S]*?)<\/div>/)[1];
+    assert.match(legal, new RegExp(`Copyright © 2021-${home ? '2025' : '2026'} Amos系列应用介绍`));
+    assert.deepEqual(htmlAttributes(legal, 'href'), [
+      'https://beian.miit.gov.cn',
+      'https://beian.mps.gov.cn/#/query/webSearch?code=33068102000965',
+    ]);
+    assert.match(legal, /浙ICP备2023033227号-6[\s\S]*浙公网安备33068102000965/);
+  }
+});
 
 test('the homepage and console have no brand, and every app page has its own brand', () => {
   const gymPages = hardHtmlPaths.filter(path => path.startsWith('amosgym/') || path.startsWith('amosgym-'));
@@ -86,7 +112,7 @@ test('internal links, scripts, styles, fonts and photos all resolve in dist', as
     const refs = [...htmlAttributes(body, 'href'), ...htmlAttributes(body, 'src')];
     for (const ref of refs) if (await checkReference(path, ref)) checked++;
   }
-  for (const path of ['css/fonts.css', 'css/site.css']) {
+  for (const path of ['css/fonts.css', 'css/site.css', 'css/home.css']) {
     const stylesheet = await readFile(join(dist, path), 'utf8');
     for (const [, ref] of stylesheet.matchAll(/url\(\s*['"]?([^)'"]+)['"]?\s*\)/gi)) {
       if (await checkReference(path, ref.trim())) checked++;
@@ -107,7 +133,7 @@ test('pages are rendered HTML with local dependencies, metadata, shared landmark
     assert.match(body, /<meta name="description" content="[^"]+">/, path);
     assert.match(body, /<meta name="color-scheme" content="light dark">/, path);
     assert.match(body, /<meta name="darkreader-lock">/, path);
-    assert.match(body, /Copyright © 2021-2026 Amos系列应用介绍/, path);
+    assert(body.includes(`Copyright © 2021-${path === 'index.html' ? 2025 : 2026} Amos系列应用介绍`), path);
     assert.match(body, /浙ICP备2023033227号-6/, path);
     assert.match(body, /浙公网安备33068102000965/, path);
   }
@@ -133,11 +159,19 @@ test('sitemap includes every canonical page and robots advertises it', async () 
   assert(robots.includes('Sitemap: ' + siteUrl + '/sitemap.xml'));
 });
 
-test('retired vehicle page is absent from all published HTML and the sitemap', async () => {
+test('only the homepage links to the original online vehicle page and the build emits no replacement page', async () => {
   await assert.rejects(stat(join(dist, 'amoscar')), { code: 'ENOENT' });
   const files = await readdir(dist, { recursive: true });
   for (const path of files.filter(path => path.endsWith('.html') || path === 'sitemap.xml')) {
-    assert.doesNotMatch(await readFile(join(dist, path), 'utf8'), /amoscar|Amos特电车/i, path);
+    const body = await readFile(join(dist, path), 'utf8');
+    if (path === 'index.html') {
+      const links = htmlAttributes(body, 'href').filter(href => /amoscar/i.test(href));
+      assert.deepEqual(links, [
+        'https://amosstudio.com.cn/amoscar/amoscar.html',
+        'https://amosstudio.com.cn/amoscar/amoscar.html',
+        'https://apps.apple.com/us/app/amoscar-for-tesla/id1548183212',
+      ]);
+    } else assert.doesNotMatch(body, /amoscar|Amos特电车/i, path);
   }
 });
 
@@ -162,7 +196,7 @@ test('AK23 has a valid ExerciseGym JSON-LD and nine complete FAQ answers', async
   const answers = [...body.matchAll(/<details class="card">\s*<summary>([^<]+)<\/summary>\s*<p>([^<]+)<\/p>/g)];
   assert.equal(answers.length, 9);
   assert.doesNotMatch(body, /{{\w+}}/);
-  for (const marker of ['按次卡、按时段卡', 'L1', 'L6', 'id6443551105', '路边免费划线停车位',
+  for (const marker of ['L1', 'L6', 'id6443551105', '路边免费划线停车位',
     '抖音团购', 'trainbook-cover.webp', 'ak23-logo-black.webp', 'ak23-logo-white.webp']) {
     assert(body.includes(marker), marker);
   }
@@ -170,31 +204,32 @@ test('AK23 has a valid ExerciseGym JSON-LD and nine complete FAQ answers', async
   assert.match(body, /<details class="card store-card" data-full-row>/);
 });
 
-test('homepage app names, order, icons, descriptions and hard links match the current list', () => {
+test('homepage app names, order, icons, descriptions and hard links match the pre-rebuild list', () => {
   const original = [
+    ['Amos特电车', 'AmosTesla.webp', ['用现代的方式查看车辆信息'], ['https://amosstudio.com.cn/amoscar/amoscar.html', 'https://apps.apple.com/us/app/amoscar-for-tesla/id1548183212']],
     ['AK23运动馆', 'AmosGym.webp', ['自助专业级运动馆'], ['./amosgym/amosgym.html', 'https://apps.apple.com/us/app/ak23%E8%BF%90%E5%8A%A8%E9%A6%86/id6443551105']],
     ['Amos时间志', 'icon_AmosTime.webp', ['时间管理者的全能工具箱', '二代正在制作中'], ['./amostime/amostime.html']],
     ['Amos诗词', 'AmosPoem.webp', ['现代化的诗词阅读体验'], ['./amospoem.html', 'https://apps.apple.com/us/app/amos%E8%AF%97%E6%AD%8C/id6743143437']],
-    ['Amos朗读者', 'AmosVoice.webp', ['将文字和文档转成自然语音'], ['./simple-amosvoice.html']],
-    ['Amos助理', 'AmosChat.webp', ['用结构化输入和自定义助理整理需求'], ['./amoschat.html']],
+    ['Amos朗读者', 'AmosVoice.webp', ['神经网络驱动的文字转语音', '即将上线'], ['./simple-amosvoice.html']],
+    ['Amos助理', 'AmosChat.webp', ['让人工智能从概念到实用', '即将上线'], []],
     ['Amos查海拔', 'AmosElevation.webp', ['查询地图上任意点的海拔'], []],
     ['Amos评论集', 'icon_AmosReviews.webp', ['小组件查看AppStore的用户评论'], ['./amosreview.html']],
-    ['Amos记分板', 'AmosScoreboard.webp', ['实时查看NBA赛程和比分'], []],
-    ['Amos背单词', 'AmosMemory_light.webp', ['按掌握情况复习单词'], []],
-    ['Amos时间志2', 'AmosTime2.webp', ['探索下一代时间记录与回顾体验'], []],
+    ['Amos记分板', 'AmosScoreboard.webp', ['实时查看NBA赛程和比分'], ['./amostime/amostime.html']],
+    ['Amos背单词', 'AmosMemory_light.webp', ['真正的掌握每一个单词'], []],
+    ['Amos时间志2', 'AmosTime2.webp', ['最好用的时间管理应用正在进化'], []],
     ['Amos小组件', 'AmosShortcut.webp', ['小组件查看运动相关图表'], []],
   ];
   const home = html['index.html'];
   const cards = [...home.matchAll(/<article class="card app-card"[^>]*>([\s\S]*?)<\/article>/g)].map(([, card]) => [
     card.match(/<h3>([^<]+)<\/h3>/)[1],
     htmlAttributes(card, 'src')[0].split('/').at(-1),
-    [...card.matchAll(/<p class="muted">([^<]+)<\/p>/g)].map(([, text]) => text),
+    [...card.matchAll(/<p>([^<]+)<\/p>/g)].map(([, text]) => text),
     htmlAttributes(card, 'href'),
   ]);
   assert.deepEqual(cards, original);
   assert.deepEqual([...home.matchAll(/<h3 id="app-group-\d+">([^<]+)<\/h3>/g)].map(([, title]) => title),
     ['已上线应用', '测试中应用', '实验性应用']);
-  assert(home.includes('./index.html#amos-elevation'));
+  assert(home.includes('id="amos-elevation"'));
   assert(home.includes('./img/TestFlight.webp'));
 });
 
@@ -208,13 +243,24 @@ test('assessment code loads only on the self-assessment page and promotional pag
     if (!path.endsWith('deal.html')) assert.doesNotMatch(body, /美团|trainbook\.amosstudio\.com\.cn/, path);
   }
   assert.match(html[assessmentPath], /纯浏览器本地计算，不上传或保存任何个人身体数据/);
-  for (const page of [html[assessmentPath], html['amosgym/amosgym.html']]) {
-    assert.match(page, /《小白健身指南》（封面印制为初版书名《小白训练指南》）/);
-  }
+  assert.match(html[assessmentPath], /《小白健身指南》（封面印制为初版书名《小白训练指南》）/);
+  assert.match(html['amosgym/amosgym.html'], /<section id="guide">[\s\S]*<h2>小白健身指南<\/h2>[\s\S]*封面印制为初版书名《小白训练指南》/);
   assert.equal([...html['amospoem.html'].matchAll(/class="card app-feature split-feature/g)].length, 9);
   assert.match(html['amoschat.html'], /gallery-showcase/);
   assert.match(html['simple-amosvoice.html'], /gallery-showcase/);
   assert.match(html['amostime/amostime.html'], /<details class="card">\s*<summary>适合什么样的用户？/);
+});
+
+test('every assessment select shares the scoped arrow control and padding token', async () => {
+  const assessment = html[assessmentPath];
+  const css = await readFile(join(dist, 'css/site.css'), 'utf8');
+  assert.equal([...assessment.matchAll(/<select\b/g)].length, 10);
+  assert.equal([...assessment.matchAll(/<span class="select-wrap">\s*<select\b/g)].length, 10);
+  assert.equal([...assessment.matchAll(/class="assessment-field select-field[^"]*"/g)].length, 10);
+  assert.match(css, /--control-padding-inline: \.65rem;/);
+  assert.match(css, /\.select-wrap select \{\s*-webkit-appearance: none;\s*appearance: none;\s*padding-inline-end: calc\(var\(--control-padding-inline\) \+ var\(--select-arrow-size\) \+ var\(--select-arrow-gap\)\);/);
+  assert.match(css, /\.select-wrap::after \{[\s\S]*?inset-inline-end: var\(--control-padding-inline\);[\s\S]*?pointer-events: none;/);
+  assert.match(css, /@media \(forced-colors: active\) \{[\s\S]*?\.select-wrap::after \{ display: none; \}[\s\S]*?appearance: auto;/);
 });
 
 test('assessment fixtures match the trainer engine for age bands, optional metrics, caps and weight reset', () => {
@@ -301,9 +347,8 @@ test('AK23 transfer and expiry terms qualify eligibility in the agreement and gy
   for (const body of [member, transfers.at(-1)]) {
     assert.match(body, /设有有效期的次卡到期后剩余未用次数清零/);
   }
-  for (const body of [member, gym]) {
-    assert.match(body, /仅限已设置学生折扣价的在售商品享受学生折扣/);
-  }
+  assert.match(member, /仅限已设置学生折扣价的在售商品享受学生折扣/);
+  assert.doesNotMatch(gym, /灵活会籍说明|仅限已设置学生折扣价的在售商品享受学生折扣/);
 });
 
 test('AK23 agreement, behavior rules and FAQ agree on age boundaries for verification', () => {
@@ -317,4 +362,18 @@ test('AK23 agreement, behavior rules and FAQ agree on age boundaries for verific
     assert.doesNotMatch(body, /16\s*[-–—]\s*60|60\s*周岁以上/);
   }
   assert.match(behavior, /超过 60 周岁会员按《AK23会员协议》办理核验及适用路径/);
+});
+
+test('Amos时间志 uses the approved card forms and drops the retired affordances', () => {
+  const body = html['amostime/amostime.html'];
+  assert.match(body, /<section class="card content-card text-info-card" id="app-introduction" data-component="TextInfoCard" data-variant="full-row-note" data-full-row>/);
+  assert.match(body, /id="app-introduction"[\s\S]*<strong>设置主要项目和计划时间，通过执行进行记录，在结束后回溯并改进。<\/strong>/);
+  const tiles = [...body.matchAll(/<article class="content-card media-tile" data-component="MediaCarouselCard" data-variant="vertical" aria-labelledby="unique-features-\d-title">\s*<img src="[^"]*img\/(check|share|recordnote|sync)\.webp"[^>]*>\s*<div class="tile-copy">/g)];
+  assert.equal(tiles.length, 4);
+  assert.deepEqual([...body.matchAll(/id="unique-features-\d-title" class="content-card-title">([^<]+)</g)].map(([, title]) => title),
+    ['丰富的时间记录方式', '数据可导出&amp;URL Scheme', '富文本日记', '同步和备份']);
+  assert.equal([...body.matchAll(/<details class="card">/g)].length, 3);
+  assert.equal([...body.matchAll(/<details[^>]*\sopen(?:=|\s|>)/g)].length, 0);
+  assert.doesNotMatch(body, /查看更多|review-more|返回顶部|back-to-top|related-apps|继续探索其他应用/);
+  assert.match(body, /<footer class="site-footer"[\s\S]*<figure id="quote" class="footer-quote">[\s\S]*Steve Jobs[\s\S]*<\/footer>/);
 });

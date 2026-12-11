@@ -99,6 +99,6 @@ export async function copyToClipboard(text, label, trigger, manualText = text) {
   return copied;
 }
 
-for (const trigger of document.querySelectorAll('[data-copy]')) {
+for (const trigger of document.querySelectorAll('[data-copy]:not(.button-copy)')) {
   trigger.addEventListener('click', () => copyToClipboard(trigger.dataset.copy, trigger.dataset.copyLabel, trigger));
 }
