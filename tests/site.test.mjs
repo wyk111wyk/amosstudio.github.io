@@ -370,14 +370,26 @@ test('Amos时间志 uses the approved card forms and drops the retired affordanc
   assert.doesNotMatch(body, /id="app-introduction"|data-component="TextInfoCard"|media-copy-toggle|展开全文|收起/);
   const tiles = [...body.matchAll(/<article class="content-card media-tile" id="unique-features-\d" data-component="MediaCarouselCard" data-variant="vertical"[^>]*>[\s\S]*?<img src="[^"]*img\/(check|share|recordnote|sync)\.webp"[^>]*width="132" height="132"/g)];
   assert.deepEqual(tiles.map(([, asset]) => asset), ['check', 'share', 'recordnote', 'sync']);
-  const toolsCard = body.match(/id="feature-tools"[\s\S]*?<\/article>/)?.[0];
-  assert.ok(toolsCard);
-  const paragraphs = [...toolsCard.matchAll(/<p class="card-copy">([^<]+)<\/p>/g)].map(([, copy]) => copy);
-  assert.equal(paragraphs.length, 2);
-  assert.ok(paragraphs[0].length <= 45 && paragraphs[1].length <= 60);
-  assert.match(toolsCard, /<ul class="card-copy">(?:<li><strong>[^<]+<\/strong> [^<]+<\/li>){4}<\/ul>/);
-  assert.deepEqual([...toolsCard.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(([, label]) => label),
-    ['记录时间', '推进目标', '专注执行', '安排生活']);
+  const features = [
+    ['feature-tools', 'Tools.webp', ['记录时间', '推进目标', '专注执行', '安排生活'], ['时间日志', '白噪声']],
+    ['feature-cards', 'Cards.webp', ['功能组合', '首页取用', '统计视图', '定制流程'],
+      ['快捷计时', '座右铭', '习惯打卡', '自我激励', '量化目标', '未选中的卡片保持隐藏']],
+    ['feature-stats', 'Stats.webp', ['每日明细', '表格统计', '项目用时', '导出存档'],
+      ['列表、统计和图表', '从分钟到年度', '导出全部记录和日记']],
+    ['feature-records', 'Records.webp', ['计时纠正', '快捷录入', '电影录入', '运动睡眠'],
+      ['时间日记', '子项和备注', '累计投入', '一键恢复计划时间', '修改记录', '片长', '运动与睡眠数据']],
+  ];
+  for (const [id, image, labels, terms] of features) {
+    const card = body.match(new RegExp(`id="${id}"[\\s\\S]*?</article>`))?.[0];
+    assert.ok(card, id);
+    assert.ok(card.includes(`img/${image}"`), id);
+    const paragraphs = [...card.matchAll(/<p class="card-copy">([^<]+)<\/p>/g)].map(([, copy]) => copy);
+    assert.equal(paragraphs.length, 2, id);
+    assert.ok(paragraphs[0].length <= 45 && paragraphs[1].length <= 60, id);
+    assert.match(card, /<ul class="card-copy">(?:<li><strong>[^<]{4,6}<\/strong> [^<]+<\/li>){4}<\/ul>/);
+    assert.deepEqual([...card.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(([, label]) => label), labels);
+    for (const term of terms) assert.ok(card.includes(term), `${id} · ${term}`);
+  }
   assert.deepEqual([...body.matchAll(/id="unique-features-\d-title">([^<]+)</g)].map(([, title]) => title),
     ['丰富的时间记录方式', '数据可导出&amp;URL Scheme', '富文本日记', '同步和备份']);
   const firstCardCopy = body.match(/<p class="card-copy" id="unique-features-1-copy">([^<]+)<\/p>/)?.[1];
