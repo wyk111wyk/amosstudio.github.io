@@ -318,6 +318,91 @@ html:has(:is(.amos-time, .amos-v133) .image-lightbox[open]) { overflow:hidden; o
   .carousel-thumb img { display:block; width:100%; height:38px; object-fit:contain; border-radius:var(--radius-control) }
   .carousel-thumb[aria-pressed=true] { outline:2px solid var(--accent); outline-offset:-2px }
   .carousel-thumb:focus-visible { outline:2px solid var(--focus); outline-offset:1px }
+  /* #5B SwipeGalleryCard */
+  .swipe-card-header {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:.625rem 1rem;
+    margin-block-end:1rem;
+  }
+  .swipe-card-controls {
+    display:flex;
+    flex-wrap:wrap;
+    gap:.5rem;
+    min-width:0;
+  }
+  .contrast-segment {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:2px;
+    padding:2px;
+    border:1px solid var(--border);
+    border-radius:var(--radius-control);
+  }
+  .contrast-segment .action {
+    min-width:0;
+    height:var(--control-height);
+    padding-inline:.55rem;
+    --line:transparent;
+    --radius:var(--radius-control);
+  }
+  .contrast-segment .action[aria-pressed=true] { --line:var(--accent) }
+  .swipe-gallery { position:relative; min-width:0 }
+  .swipe-track {
+    display:flex;
+    overflow-x:auto;
+    scroll-snap-type:x mandatory;
+    scrollbar-width:none;
+    overscroll-behavior-x:contain;
+    gap:0;
+    block-size:clamp(14rem,42vw,28rem);
+  }
+  .swipe-track::-webkit-scrollbar { display:none }
+  .swipe-slide {
+    appearance:none;
+    display:block;
+    width:100%;
+    min-width:0;
+    min-height:0;
+    padding:0;
+    border:0;
+    border-radius:var(--radius-card);
+    background:none;
+    cursor:zoom-in;
+  }
+  .swipe-track > .swipe-slide {
+    flex:0 0 100%;
+    scroll-snap-align:center;
+    scroll-snap-stop:always;
+  }
+  .swipe-slide img {
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    border-radius:inherit;
+  }
+  .swipe-card .gallery-grid {
+    --gallery-gap:var(--grid-gap);
+    --gallery-four-column-width:calc((100% - 3 * var(--gallery-gap)) / 4);
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,max(200px,var(--gallery-four-column-width))),1fr));
+    gap:var(--gallery-gap);
+    max-width:1156px;
+  }
+  .swipe-card .gallery-grid > .swipe-slide {
+    aspect-ratio:1;
+    border:1px solid var(--border);
+  }
+  :is(.swipe-arrow,.swipe-slide):focus-visible { outline:2px solid var(--focus); outline-offset:2px }
+  .swipe-slide:focus-visible { outline-offset:-4px }
+  @media (width < 768px) {
+    .swipe-card-controls { display:grid; width:100% }
+    .contrast-segment .action { padding-inline:.25rem }
+  }
+
   .carousel-arrow,.swipe-arrow,.carousel-count,.swipe-count {
     background:var(--media-control);
     backdrop-filter:blur(6px);
@@ -341,6 +426,7 @@ html:has(:is(.amos-time, .amos-v133) .image-lightbox[open]) { overflow:hidden; o
   .carousel-arrow svg,.swipe-arrow svg { display:block; width:22px; height:22px }
   .carousel-arrow[data-step="-1"],.swipe-arrow[data-step="-1"] { inset-inline-start:8px }
   .carousel-arrow[data-step="1"],.swipe-arrow[data-step="1"] { inset-inline-end:8px }
+  :is(.carousel-arrow,.swipe-arrow):hover { background:rgb(17 25 28 / .86) }
   @media (hover:hover) and (pointer:fine) {
     .carousel-arrow,.swipe-arrow { opacity:0; pointer-events:none }
     .carousel-stage:is(:hover,:focus-within) .carousel-arrow,
@@ -384,14 +470,16 @@ html:has(:is(.amos-time, .amos-v133) .image-lightbox[open]) { overflow:hidden; o
   main, main.shell, .showcase, .showcase-frame {width:100%; max-width:none; margin-inline:0; padding-inline:0;}
 
   /* ── v1.3.0 装载修正（仅本组件 CSS，DOM 不动）────────────────────────
-     工具条、组件级归档标题（标准件 #5 · …）、卡片级重复定位键去掉；
-     形态名行与其复制键、业务复制按钮保留 */
+     1. 工具条、组件级归档标题、卡片级重复定位键去掉
+     2. 轮播与画廊分开：本组件只保留 1:1 自适应换行的画廊，卡片内的
+        「轮播划动 / 画廊全览」切换去掉（轮播只属于 #5 MediaCarouselCard） */
   .preview-bar {display:none !important;}
   main > section.card-section > header.section-header > .heading-row:not(.section-header__subtitle) {display:none !important;}
   article.content-card [aria-label^="复制定位"],
   header.swipe-card-header [aria-label^="复制定位"],
   li.content-card [aria-label^="复制定位"],
   .matrix-group [aria-label*="分组定位"] {display:none !important;}
+  .swipe-card-controls {display:none !important;}
 }
 
 /* text-info-card.html · v1.3.3 */

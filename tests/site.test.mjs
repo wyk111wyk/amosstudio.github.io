@@ -4,7 +4,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { siteUrl } from '../src/components/html.mjs';
+import { asset, escapeHtml, siteUrl } from '../src/components/html.mjs';
 import { footer } from '../src/components/footer.mjs';
 import { assessmentPath, hardHtmlPaths, hardPaths, staticHardPaths } from '../scripts/paths.mjs';
 import { assess } from '../src/assessment-engine.mjs';
@@ -253,10 +253,64 @@ test('assessment code loads only on the self-assessment page and promotional pag
   assert.match(html[assessmentPath], /纯浏览器本地计算，不上传或保存任何个人身体数据/);
   assert.match(html[assessmentPath], /《小白健身指南》（封面印制为初版书名《小白训练指南》）/);
   assert.match(html['amosgym/amosgym.html'], /<section id="guide" aria-labelledby="guide-title">[\s\S]*<h2 id="guide-title">小白健身指南<\/h2>[\s\S]*封面印制为初版书名《小白训练指南》/);
-  assert.equal([...html['amospoem.html'].matchAll(/class="card app-feature split-feature/g)].length, 9);
   assert.match(html['amoschat.html'], /gallery-showcase/);
   assert.match(html['simple-amosvoice.html'], /gallery-showcase/);
   assert.match(html['amostime/amostime.html'], /class="accordion-title">适合什么样的用户？<\/span>/);
+});
+
+test('Amos诗词 renders three introduction cards and nine illustrated v1.3.3 feature cards', () => {
+  const path = 'amospoem.html';
+  const page = html[path];
+  const { hero, about, sections } = content.details.find(app => app.path === path);
+  assert.match(page, /class="amos-v133 amos-poem"/);
+  assert.match(page, /href="\.\/css\/studio-v133\.css"/);
+  assert.match(page, /src="\.\/js\/studio-v133-interactions\.mjs"/);
+  const banner = page.match(/<article\b[^>]*data-component="PageHeroBanner"[\s\S]*?<\/article>/)?.[0];
+  assert(banner);
+  assert.match(banner, /id="product-title">Amos诗词<\/h1>/);
+  assert.match(banner, /src="\.\/img\/AmosPoem\.webp" alt="Amos诗词应用图标" width="360" height="360"/);
+  assert(banner.includes(`<p class="hero-lead">${escapeHtml(hero.summary)}</p>`));
+  assert(banner.includes(`href="${escapeHtml(hero.links[0].href)}"`));
+  assert.match(banner, /class="action live store"[^>]*target="_blank" rel="noopener"><svg aria-hidden="true" focusable="false"><use href="#i-store"\/><\/svg><span class="label">App Store 下载/);
+  assert.match(banner, /class="action live secondary" href="#app-features"><span class="label">了解应用/);
+  assert.match(banner, /src="\.\/img\/AmosPoem-bg\.webp"/);
+  assert.equal([...page.matchAll(/<symbol id="i-store"/g)].length, 1);
+  assert.match(page, /<linearGradient id="store-gradient"/);
+
+  const introduction = page.match(/<section id="app-introduction"[\s\S]*?<\/section>/)?.[0];
+  assert(introduction);
+  assert.match(introduction, /data-component="SectionHeader"><h2 id="app-introduction-title">关于Amos诗词<\/h2>/);
+  const introGrid = introduction.match(/<div class="card-grid three-column" data-grid="poem-introduction">([\s\S]*)<\/div>\s*<\/section>/)?.[1];
+  assert(introGrid);
+  const introCards = [...introGrid.matchAll(/<article class="content-card short-card" id="poem-introduction-(\d)" data-component="TextInfoCard" data-variant="grid-short"[\s\S]*?<\/article>/g)];
+  assert.equal(introCards.length, 3);
+  assert.equal(about.cards.length, 3);
+  for (const [index, { title, text }] of about.cards.entries()) {
+    const [card, number] = introCards[index];
+    assert.equal(number, String(index + 1));
+    assert(card.includes(`id="poem-introduction-${number}-title">${escapeHtml(title)}</h3>`), title);
+    assert.deepEqual([...card.matchAll(/<p class="card-copy"[^>]*>(.*?)<\/p>/g)].map(([, copy]) => copy), [escapeHtml(text)]);
+  }
+  assert.doesNotMatch(introduction, /data-variant="full-row-note"/);
+  for (const paragraph of hero.paragraphs.flatMap(text => text.split('\n'))) {
+    assert(!page.includes(escapeHtml(paragraph)), 'The former long introduction returned');
+  }
+
+  const cards = [...page.matchAll(/<article\b[^>]*data-component="MediaCarouselCard" data-variant="split"[\s\S]*?<\/article>/g)].map(([card]) => card);
+  assert.equal(cards.length, 9);
+  for (const [index, { title, text, images }] of sections.entries()) {
+    const card = cards[index];
+    assert(card.includes(`>${escapeHtml(title)}</h3>`), title);
+    assert.deepEqual(htmlAttributes(card, 'src'), [asset('./', images[0].file)], title);
+    assert.match(card, /class="image-lightbox-trigger" type="button" aria-haspopup="dialog"/);
+    assert(card.includes(`<p class="card-copy">${escapeHtml(text[0].text)}</p>`), title);
+    assert.deepEqual([...card.matchAll(/<li>(.*?)<\/li>/g)].map(([, item]) => item),
+      text.slice(1).map(item => escapeHtml(item.text)), title);
+  }
+  assert.doesNotMatch(page, /class="[^"]*related-apps|返回顶部/);
+  assert.match(page, /data-component="ImageLightbox"/);
+  assert.match(page, /data-component="SiteHudToast"/);
+  assert.match(page, /<footer\b/);
 });
 
 test('every assessment select shares the scoped arrow control and padding token', async () => {

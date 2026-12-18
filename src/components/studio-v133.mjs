@@ -10,12 +10,13 @@ export function actionGroup(markup, label, { toolbarId } = {}) {
   </div>`;
 }
 
-export function actionLink({ href, label, primary, store }) {
-  return `<a class="action live ${store ? 'store' : primary ? 'primary' : 'secondary'}" href="${escapeHtml(href)}"${primary ? ' data-primary' : ''}><span class="label">${escapeHtml(label)}</span></a>`;
+export function actionLink({ href, label, primary, store, external }, { storeIcon = false } = {}) {
+  const icon = store && storeIcon ? '<svg aria-hidden="true" focusable="false"><use href="#i-store"/></svg>' : '';
+  return `<a class="action live ${store ? 'store' : primary ? 'primary' : 'secondary'}" href="${escapeHtml(href)}"${primary ? ' data-primary' : ''}${external ? ' target="_blank" rel="noopener"' : ''}>${icon}<span class="label">${escapeHtml(label)}</span></a>`;
 }
 
 export function actionButtonGroup(links, label, options) {
-  return actionGroup(links.map(actionLink).join(''), label, options);
+  return actionGroup(links.map(link => actionLink(link, { storeIcon: true })).join(''), label, options);
 }
 
 export function imageTrigger(prefix, media, label, eager = false, gallery) {
@@ -46,7 +47,7 @@ export function productHero(app, prefix) {
       <h1 class="hero-title" id="product-title">${escapeHtml(name)}</h1>
       <p class="hero-subtitle">${escapeHtml(hero.tagline)}</p>
       ${heroLead(hero)}
-      ${actionButtonGroup(links.map(link => ({ ...link, primary: true })), name)}
+      ${actionButtonGroup(links.map(link => ({ primary: true, ...link })), name)}
     </div>
     <figure class="hero-media product-media">
       ${imageTrigger(prefix, hero.images[0], '放大应用展示', true)}
@@ -60,14 +61,15 @@ export function sectionHeading(title, id, { subtitle, action, nested = false } =
 }
 
 export function cardCopy(id, items, subtitle) {
-  if (items.some(item => item.label)) {
-    const paragraphs = items.filter(item => item.type === 'paragraph');
-    const uses = items.filter(item => item.type === 'item');
-    return `${paragraphs.map(({ text }) => `<p class="card-copy">${textWithBreaks(text)}</p>`).join('')}
-      <ul class="card-copy">${uses.map(({ label, text }) => `<li><strong>${escapeHtml(label)}</strong> ${textWithBreaks(text)}</li>`).join('')}</ul>`;
+  const paragraphs = items.filter(item => item.type !== 'item');
+  const uses = items.filter(item => item.type === 'item');
+  const copy = [subtitle, ...paragraphs.map(({ text }) => text)].filter(Boolean);
+  if (uses.length) {
+    return `${copy.map(text => `<p class="card-copy">${textWithBreaks(text)}</p>`).join('')}
+      <ul class="card-copy">${uses.map(({ label, text }) => `<li>${label ? `<strong>${escapeHtml(label)}</strong> ` : ''}${textWithBreaks(text)}</li>`).join('')}</ul>`;
   }
-  const copy = [subtitle, ...items.map(({ text }) => text)].filter(Boolean).join('\n');
-  return `<p class="card-copy" id="${id}-copy">${textWithBreaks(copy)}</p>`;
+  return `<p class="card-copy" id="${id}-copy">${textWithBreaks(copy[0] ?? '')}</p>` +
+    copy.slice(1).map(text => `<p class="card-copy">${textWithBreaks(text)}</p>`).join('');
 }
 
 export function mediaCard({
@@ -83,6 +85,37 @@ export function mediaCard({
   </div>`;
   return `<article class="content-card ${split ? 'media-split' : 'media-tile'}" id="${id}" data-component="MediaCarouselCard" data-variant="${variant}" aria-labelledby="${labelledBy ?? id + '-title'}"${split ? ' data-full-row' : ''}>
     ${mediaFirst ? carousel + body : body + carousel}
+  </article>`;
+}
+
+export function swipeGalleryCard({ id, title, slides, prefix }) {
+  const safeId = escapeHtml(id);
+  const trackId = `${safeId}-track`;
+  const gridId = `${safeId}-grid`;
+  const name = escapeHtml(title);
+  const arrow = (step, label, path) => `<button class="swipe-arrow" type="button" data-step="${step}" aria-label="${label}" aria-controls="${trackId}">${svg(stroke(path))}</button>`;
+
+  return `<article class="content-card swipe-card" id="${safeId}" data-component="SwipeGalleryCard" data-variant="swipe-gallery" aria-labelledby="${safeId}-title" data-full-row>
+    <header class="swipe-card-header">
+      <div class="heading-row"><h3 id="${safeId}-title">${name}</h3></div>
+      ${slides.length > 1 ? `<div class="swipe-card-controls">
+        <div class="contrast-segment view-segment" data-component="ContrastSegment" role="group" aria-label="展廊视图">
+          <button class="action live control" type="button" data-gallery-view="swipe" aria-controls="${trackId}" aria-pressed="true">轮播划动</button>
+          <button class="action live control" type="button" data-gallery-view="grid" aria-controls="${gridId}" aria-pressed="false">画廊全览</button>
+        </div>
+      </div>` : ''}
+    </header>
+    <div class="swipe-gallery">
+      <div class="swipe-track" id="${trackId}" role="group" aria-label="${name}">
+        ${slides.map((slide, index) => `<button type="button" class="swipe-slide" aria-label="放大图片 · ${escapeHtml(slide.alt)}" aria-haspopup="dialog" data-lightbox-gallery="${safeId}" tabindex="${index === 0 ? 0 : -1}">${image(prefix, slide.file, slide.alt, slide)}</button>`).join('')}
+      </div>
+      ${slides.length > 1 ? `${arrow(-1, '向左浏览', 'm15 6-6 6 6 6')}${arrow(1, '向右浏览', 'm9 6 6 6-6 6')}
+        <output class="swipe-count" aria-live="polite" aria-atomic="true">1 / ${slides.length}</output>` : ''}
+    </div>
+    ${slides.length > 1 ? `<div class="carousel-thumbs" role="group" aria-label="图片缩略图">
+      ${slides.map((slide, index) => `<button type="button" class="carousel-thumb" aria-label="显示图片 · ${escapeHtml(slide.alt)}" aria-pressed="${index === 0}">${image(prefix, slide.file, '', slide)}</button>`).join('')}
+    </div>` : ''}
+    <div class="gallery-grid" id="${gridId}" data-component="GalleryGrid" role="group" aria-label="${name}全览" hidden></div>
   </article>`;
 }
 
@@ -144,7 +177,7 @@ export function imageLightbox(prefix, defaultImage, { gallery = false } = {}) {
   </dialog>`;
 }
 
-export function siteHudToast() {
+export function siteHudToast({ store = false } = {}) {
   return `<div class="site-hud" data-component="SiteHudToast" role="status" aria-live="polite" aria-atomic="true" hidden>
     <div class="hud-pill" data-kind="info">
       ${svg('<use href="#time-hud-info"/>')}
@@ -155,5 +188,10 @@ export function siteHudToast() {
     <symbol id="time-hud-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>${stroke('M12 11v5m0-8h.01')}</symbol>
     <symbol id="time-hud-success" viewBox="0 0 24 24">${stroke('m5 12 4.5 4.5L19 7', 2.4)}</symbol>
     <symbol id="time-hud-warn" viewBox="0 0 24 24">${stroke('M10.4 4.7a1.85 1.85 0 0 1 3.2 0l7.5 13.1a1.85 1.85 0 0 1-1.6 2.7h-15a1.85 1.85 0 0 1-1.6-2.7zM12 9.5v3.6m0 3.5h.01')}</symbol>
-  </defs></svg>`;
+${store ? `    <linearGradient id="store-gradient" x2="0" y2="1"><stop stop-color="#18bffb"/><stop offset="1" stop-color="#2072f3"/></linearGradient>
+<symbol id="i-store" viewBox="0 0 800 800">
+    <path fill="url(#store-gradient)" d="M638.4,0H161.6C72.3,0,0,72.3,0,161.6v476.9C0,727.7,72.3,800,161.6,800h476.9c89.2,0,161.6-72.3,161.6-161.6V161.6C800,72.3,727.7,0,638.4,0z"/>
+    <path fill="#fff" d="M396.6,183.8l16.2-28c10-17.5,32.3-23.4,49.8-13.4s23.4,32.3,13.4,49.8L319.9,462.4h112.9c36.6,0,57.1,43,41.2,72.8H143c-20.2,0-36.4-16.2-36.4-36.4c0-20.2,16.2-36.4,36.4-36.4h92.8l118.8-205.9l-37.1-64.4c-10-17.5-4.1-39.6,13.4-49.8c17.5-10,39.6-4.1,49.8,13.4L396.6,183.8z M256.2,572.7l-35,60.7c-10,17.5-32.3,23.4-49.8,13.4S148,614.5,158,597l26-45C213.4,542.9,237.3,549.9,256.2,572.7z M557.6,462.6h94.7c20.2,0,36.4,16.2,36.4,36.4c0,20.2-16.2,36.4-36.4,36.4h-52.6l35.5,61.6c10,17.5,4.1,39.6-13.4,49.8c-17.5,10-39.6,4.1-49.8-13.4c-59.8-103.7-104.7-181.3-134.5-233c-30.5-52.6-8.7-105.4,12.8-123.3C474.2,318.1,509.9,380,557.6,462.6z"/>
+  </symbol>
+` : ''}  </defs></svg>`;
 }

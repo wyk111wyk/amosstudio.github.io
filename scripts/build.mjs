@@ -8,6 +8,7 @@ import { escapeHtml, siteUrl } from '../src/components/html.mjs';
 import { appPage } from '../src/pages/app.mjs';
 import { amosTimePage } from '../src/pages/amos-time.mjs';
 import { amosReviewPage } from '../src/pages/amos-review.mjs';
+import { amosPoemPage } from '../src/pages/amos-poem.mjs';
 import { siteHudToast } from '../src/components/studio-v133.mjs';
 import { assessmentPage } from '../src/pages/assessment.mjs';
 import { articlePage } from '../src/pages/article.mjs';
@@ -90,18 +91,21 @@ for (const app of apps.details) {
   const prefix = app.path.includes('/') ? '../' : './';
   const isTime = app.path === 'amostime/amostime.html';
   const isReview = app.path === 'amosreview.html';
+  const isPoem = app.path === 'amospoem.html';
+  const renderer = isTime ? amosTimePage : isReview ? amosReviewPage : isPoem ? amosPoemPage : appPage;
+  const v133 = renderer !== appPage;
   const related = apps.details.filter(other => other.path !== app.path);
   await emitPage({
     path: app.path,
     brand: app.brand,
     title: app.name,
     description: app.description,
-    body: isTime ? amosTimePage(app, prefix) : isReview ? amosReviewPage(app, prefix) : appPage(app, prefix, related),
+    body: renderer(app, prefix, related),
     // The approved v1.3.3 stylesheet still uses the original Time page scope.
-    className: isTime ? 'amos-time' : isReview ? 'amos-time amos-review' : undefined,
-    stylesheet: isTime || isReview ? 'studio-v133.css' : undefined,
-    script: isTime || isReview ? 'studio-v133-interactions.mjs' : undefined,
-    hud: isTime || isReview ? siteHudToast() : undefined,
+    className: isTime ? 'amos-time' : isReview ? 'amos-time amos-review' : isPoem ? 'amos-v133 amos-poem' : undefined,
+    stylesheet: v133 ? 'studio-v133.css' : undefined,
+    script: v133 ? 'studio-v133-interactions.mjs' : undefined,
+    hud: v133 ? siteHudToast({ store: app.hero.links.some(link => link.store) }) : undefined,
     footerQuote: app.presentation === 'standard' ? app.quote : undefined,
   });
 }

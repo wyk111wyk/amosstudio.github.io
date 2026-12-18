@@ -4,6 +4,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { imageLightbox, swipeGalleryCard } from '../src/components/studio-v133.mjs';
 import { inspectGymPositions, inspectGymResponsive, inspectHeroAlignment, inspectPage } from './gate1-geometry.mjs';
 import { assessmentPath, gymArticles, gymPath, hardHtmlPaths, policyArticles } from './paths.mjs';
 
@@ -40,6 +41,18 @@ const assessmentRoute = {
   required: ['.assessment-intro h1', '#assessment-form', '.dimension-card[data-component="FormGroup"]', '#assessment-form button[type="submit"]'],
   grids: ['[data-grid="assessment-dimensions"]'],
   toolbars: ['#assessment-form .action-group'],
+};
+const poemRoute = {
+  path: '/amospoem.html', brand: 'poem', controls: studioControls, sectionHeaders: 2,
+  grids: ['[data-grid="poem-introduction"]'],
+  toolbars: ['#header .action-group'],
+  required: [
+    '#header[data-component="PageHeroBanner"][data-variant="product"] h1',
+    '#header .product-media img[src$="/AmosPoem-bg.webp"]',
+    '#header .action.store use[href="#i-store"]', '#header .action[href="#app-features"]',
+    ...[1, 2, 3].map(index => `#poem-introduction-${index}[data-component="TextInfoCard"][data-variant="grid-short"]`),
+    ...Array.from({ length: 9 }, (_, index) => `#poem-feature-${index + 1}[data-variant="split"] .image-lightbox-trigger img`),
+  ],
 };
 const routes = [
   { path: '/', controls: studioControls, sectionHeaders: 5,
@@ -100,8 +113,8 @@ const routes = [
     primaryControl: '#header .action.primary',
     disclosureControls: '.accordion-trigger',
   },
+  poemRoute,
   ...Object.entries({
-    '/amospoem.html': 'poem',
     '/amoschat.html': 'chat',
     '/simple-amosvoice.html': 'voice',
   }).map(([path, brand]) => ({
@@ -610,6 +623,86 @@ async function inspectControls(page, route, theme) {
     checks.push(...await inspectGymMedia(page));
   }
   if (route === assessmentRoute) checks.push(...await inspectAssessment(page));
+  if (route === poemRoute) checks.push(...await inspectPoem(page));
+  return checks;
+}
+
+async function inspectPoem(page) {
+  const actual = await page.evaluate(() => {
+    const box = selector => document.querySelector(selector).getBoundingClientRect();
+    const gap = (first, next) => next.getBoundingClientRect().top - first.getBoundingClientRect().bottom;
+    const introCards = [...document.querySelectorAll('#app-introduction .short-card')];
+    const cards = [...document.querySelectorAll('#app-features .media-split')];
+    const store = document.querySelector('#header .action.store');
+    const label = store.querySelector('.label');
+    const icon = store.querySelector('svg');
+    const center = element => {
+      const { top, height } = element.getBoundingClientRect();
+      return top + height / 2;
+    };
+    const padding = [...document.querySelectorAll('#header, #app-features .media-split')]
+      .map(element => parseFloat(getComputedStyle(element).paddingLeft));
+    return {
+      navLeft: box('.navbar').left,
+      mainLeft: box('.page-stack').left,
+      headerGaps: [...document.querySelectorAll('.page-stack .section-header')]
+        .map(element => gap(element, element.nextElementSibling)),
+      cardGaps: cards.slice(1).map((card, index) => gap(cards[index], card)),
+      moduleGaps: [...document.querySelectorAll('.page-stack > .card-section')]
+        .map(element => gap(element.previousElementSibling, element)),
+      padding,
+      introTitleGap: gap(document.querySelector('#app-introduction .section-header'), introCards[0]),
+      introCardGaps: introCards.slice(1).map((card, index) => gap(introCards[index], card)),
+      introCards: introCards.map(card => {
+        const { top, height } = card.getBoundingClientRect();
+        const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(card);
+        return { top, height, padding: [paddingTop, paddingRight, paddingBottom, paddingLeft] };
+      }),
+      iconWidth: icon.getBBox().width,
+      iconCenterDelta: Math.abs(center(icon) - center(label)),
+      images: cards.map(card => {
+        const image = card.querySelector('img');
+        return [image.naturalWidth, image.naturalHeight];
+      }),
+    };
+  });
+  const { width } = page.viewportSize();
+  const gutter = Math.max(width < 640 ? 12 : 24, (width - 1216) / 2);
+  const stackGap = width < 640 ? 28 : 32;
+  const introColumns = width < 768 ? 1 : width < 1024 ? 2 : 3;
+  const introPadding = width < 640 ? '8px' : '16px';
+  const checks = [{
+    ...report('Amos诗词 measured layout and images',
+      actual.navLeft === gutter && actual.mainLeft === gutter &&
+      actual.headerGaps.length === 2 && actual.headerGaps.every(gap => gap === 15) &&
+      actual.cardGaps.length === 8 && actual.cardGaps.every(gap => gap === 16) &&
+      actual.moduleGaps.length === 2 && actual.moduleGaps.every(gap => gap === stackGap) &&
+      (width >= 640 || actual.padding.every(padding => padding === 8)) &&
+      actual.introCards.length === 3 &&
+      actual.introCards.filter(card => card.top === actual.introCards[0].top).length === introColumns &&
+      actual.introCards.every(card => card.padding.every(padding => padding === introPadding)) &&
+      actual.introTitleGap === 15 &&
+      (width >= 640 || actual.introCardGaps.every(gap => gap === 16)) &&
+      actual.iconWidth > 0 && actual.iconCenterDelta <= 1 &&
+      actual.images.length === 9 && actual.images.every(([width, height]) => width > 0 && height > 0),
+      [JSON.stringify(actual)]),
+    actual,
+  }];
+  const dialog = page.locator('.image-lightbox');
+  const preview = dialog.locator('.image-lightbox__image');
+  const results = [];
+  for (const trigger of await page.locator('#header .image-lightbox-trigger, #app-features .image-lightbox-trigger').all()) {
+    await trigger.click();
+    const source = await trigger.locator('img').getAttribute('src');
+    const opened = await dialog.isVisible() && await preview.evaluate((image, source) =>
+      image.src === new URL(source, location.href).href, source);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.activeElement.matches('.image-lightbox-trigger'));
+    results.push(opened && await trigger.evaluate(element => element === document.activeElement));
+  }
+  checks.push(report('Amos诗词 lightbox opens and Escape restores focus',
+    results.length === 10 && results.every(Boolean), [JSON.stringify(results)]));
   return checks;
 }
 
@@ -772,6 +865,94 @@ async function checkRoute(context, origin, route, width, theme) {
   }
   checks.push(...Object.entries(errors).map(([name, failures]) => report(name, !failures.length, failures)));
   return { path: route.path, checks };
+}
+
+async function verifySwipeGallery(browser, origin) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 900 }, hasTouch: true, reducedMotion: 'reduce',
+  });
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const { details } = JSON.parse(await readFile(new URL('../src/content/apps.json', import.meta.url), 'utf8'));
+    const poem = details.find(app => app.path === 'amospoem.html');
+    const slides = poem.sections.slice(0, 8).map(({ title, images }) => ({ ...images[0], alt: title }));
+    const gallery = swipeGalleryCard({ id: 'gallery-fixture', prefix: './', title: '应用截图', slides });
+    const dialog = imageLightbox('./', slides[0], { gallery: true });
+    const poemHtml = await readFile(resolve(dist, 'amospoem.html'), 'utf8');
+    const fixture = poemHtml.replace(/<main id="main">[\s\S]*?<\/main>/,
+      () => `<main id="main"><div class="shell">${gallery}</div>${dialog}</main>`);
+    const url = origin + '/__swipe-gallery-fixture.html';
+    await page.route(url, route => route.fulfill({ contentType: contentTypes['.html'], body: fixture }));
+    await page.goto(url);
+    const card = page.locator('[data-component="SwipeGalleryCard"]');
+    const grid = card.locator('.gallery-grid');
+    const track = card.locator('.swipe-track');
+    const thumbs = card.locator('.carousel-thumb');
+    const lightbox = page.locator('.image-lightbox');
+    const count = card.locator('.swipe-count');
+    const waitForCount = async position => {
+      await count.filter({ hasText: new RegExp(`^${position} / 8$`) }).waitFor({ timeout: 5000 });
+      assert.equal(await thumbs.nth(position - 1).getAttribute('aria-pressed'), 'true');
+    };
+
+    assert.equal(await grid.locator('.swipe-slide').count(), 8);
+    assert.equal(await card.locator('.swipe-card-controls').isHidden(), true);
+    assert.equal(await grid.isVisible(), true);
+    assert.equal(await track.isHidden(), true);
+    const opener = grid.locator('.swipe-slide').nth(1);
+    await opener.click();
+    assert.equal(await lightbox.isVisible(), true);
+    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '2 / 8');
+    await lightbox.locator('.image-lightbox__next').click();
+    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '3 / 8');
+    await lightbox.locator('.image-lightbox__previous').click();
+    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '2 / 8');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '3 / 8');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '2 / 8');
+    await page.keyboard.press('Escape');
+    await lightbox.waitFor({ state: 'hidden' });
+    assert.equal(await opener.evaluate(element => element === document.activeElement), true);
+
+    // Expose the controls only in this fixture to exercise the retained swipe logic.
+    await page.addStyleTag({ content: '.swipe-card .swipe-card-controls { display: grid !important; }' });
+    assert.equal(await card.locator('.swipe-card-controls').isVisible(), true);
+    await card.locator('[data-gallery-view="swipe"]').click();
+    assert.equal(await grid.isHidden(), true);
+    await waitForCount(1);
+    await track.hover();
+    await card.locator('.swipe-arrow[data-step="1"]').click();
+    await waitForCount(2);
+    await card.locator('.swipe-arrow[data-step="-1"]').click();
+    await waitForCount(1);
+    await thumbs.nth(2).click();
+    await waitForCount(3);
+    await track.hover();
+    await page.mouse.wheel(80, 0);
+    await waitForCount(4);
+
+    await track.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await track.boundingBox();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Input.synthesizeScrollGesture', {
+      x: x + width * 0.86, y: y + height / 3,
+      xDistance: -Math.round(width * 0.78),
+      gestureSourceType: 'touch', preventFling: true,
+    });
+    await waitForCount(5);
+    assert.equal(await lightbox.isHidden(), true);
+    await card.locator('[data-gallery-view="grid"]').click();
+    assert.equal(await grid.locator('.swipe-slide').count(), 8);
+    await card.locator('[data-gallery-view="swipe"]').click();
+    await waitForCount(5);
+    assert.deepEqual(errors, []);
+    console.log('Gate 1 component fixture: SwipeGalleryCard default grid, hidden view controls, lightbox and focus passed. Fixture-only swipe controls passed arrows, thumbnails, wheel and touch.');
+  } finally {
+    await context.close();
+  }
 }
 
 async function verifyGeometryMutations(browser, origin) {
@@ -979,6 +1160,7 @@ try {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
   });
   await verifyGeometryMutations(browser, origin);
+  await verifySwipeGallery(browser, origin);
   const responsiveFailures = await verifyGymResponsive(browser, origin);
   const matrix = [390, 768, 1024, 1440].flatMap(width => ['light', 'dark'].map(theme => ({ width, theme })));
   const results = await Promise.all(matrix.map(async ({ width, theme }) => {
