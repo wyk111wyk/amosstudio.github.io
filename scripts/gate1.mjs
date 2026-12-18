@@ -25,37 +25,44 @@ const server = createServer(async (req, res) => {
   }
 });
 
+const studioControls = '.button, [data-component="ActionButtonGroup"] .action';
 const gymRoute = {
-  path: '/' + gymPath, brand: 'gym',
-  required: ['.gym-hero', '.gym-hero [data-lightbox]', '#store h2', '#store .store-card summary',
-    '#store #gallery [data-lightbox]', '#guide h2', '#guide img', '.faq summary',
-    'footer a[href="../amosgym-actiondeal.html"]', '.entry-card [data-copy]', '#science .section-title-row a.button'],
+  path: '/' + gymPath, brand: 'gym', controls: studioControls, disclosureControls: '.accordion-trigger', sectionHeaders: 6,
+  required: ['.gym-stack > .hero', '.gym-stack > .hero [data-lightbox-gallery]', '#store h2', '#store .store-card .accordion-trigger',
+    '#store #gallery [data-lightbox-gallery]', '#guide h2', '#guide img', '#faq .accordion-trigger',
+    'footer a[href="../amosgym-actiondeal.html"]', '.entry-card [data-copy]', '#science .section-header--with-status a.action'],
   grids: ['access', 'steps', 'science-dimensions', 'levels', 'store-gallery', 'guide-topics']
     .map(name => `[data-grid="${name}"]`),
-  toolbars: ['.gym-hero .actions', '.entry-card .actions', '#science .actions'],
+  toolbars: ['.gym-stack > .hero .action-group', '.entry-card .action-group', '#science .action-group'],
 };
 const assessmentRoute = {
-  path: '/' + assessmentPath, brand: 'gym',
-  required: ['.assessment-intro h1', '#assessment-form', '.dimension-card', '#assessment-form button[type="submit"]'],
+  path: '/' + assessmentPath, brand: 'gym', controls: studioControls, sectionHeaders: 1,
+  required: ['.assessment-intro h1', '#assessment-form', '.dimension-card[data-component="FormGroup"]', '#assessment-form button[type="submit"]'],
   grids: ['[data-grid="assessment-dimensions"]'],
-  toolbars: ['#assessment-form .actions'],
+  toolbars: ['#assessment-form .action-group'],
 };
 const routes = [
-  { path: '/', required: ['.studio-hero picture img', '#applist-title', '[data-grid="apps"]',
+  { path: '/', controls: studioControls, sectionHeaders: 5,
+    required: ['.studio-hero picture img', '#applist-title', '[data-grid="apps"]',
+    '#bloc-2[data-toolbar][data-component="ActionButtonGroup"] .action.primary[href="#applist-title"]',
+    '#bloc-2[data-toolbar][data-component="ActionButtonGroup"] .action.secondary',
     '#platform h2', '#feature h2', '#design h2', '#quote', '#about a[href="./amosgym-actiondeal.html"]'],
-    grids: ['[data-grid="apps"]', '[data-grid="platform"]', '[data-grid="home-features"]'], toolbars: ['.home-actions'] },
+    grids: ['[data-grid="apps"]', '[data-grid="platform"]', '[data-grid="home-features"]'], toolbars: ['#bloc-2[data-toolbar]'] },
   gymRoute,
   assessmentRoute,
   ...gymArticles.map(({ file, cover }) => ({
-    path: `/amosgym/amosgym-${file}.html`, brand: 'gym',
-    required: ['article.prose', '.prose h1', '.prose p', ...(cover ? ['.prose > img'] : [])],
+    path: `/amosgym/amosgym-${file}.html`, brand: 'gym', controls: studioControls, sectionHeaders: 0,
+    article: true,
+    required: ['article.content-card.prose', '.article-shell .action-group .action', '.prose h1', '.prose p', ...(cover ? ['.prose > img'] : [])],
   })),
   ...policyArticles.map(({ file }) => ({
-    path: `/amosgym-${file}.html`, brand: 'gym', required: ['article.prose', '.prose h1', '.prose ol'],
+    path: `/amosgym-${file}.html`, brand: 'gym', controls: studioControls, sectionHeaders: 0,
+    article: true,
+    required: ['article.content-card.prose', '.article-shell .action-group .action', '.prose h1', '.prose ol'],
   })),
   { path: '/amosconsole/', required: ['main', 'main h1', '.badge', 'main p'], passthrough: true },
   {
-    path: '/amostime/amostime.html', brand: 'time',
+    path: '/amostime/amostime.html', brand: 'time', sectionHeaders: 3,
     required: [
       '[data-component="PageHeroBanner"][data-variant="product"] h1',
       '[data-component="PageHeroBanner"] .product-media img',
@@ -73,7 +80,7 @@ const routes = [
     disclosureControls: '.accordion-trigger',
   },
   {
-    path: '/amosreview.html', brand: 'review',
+    path: '/amosreview.html', brand: 'review', sectionHeaders: 4,
     required: [
       '[data-component="PageHeroBanner"][data-variant="product"] h1',
       '#header .product-media img', '#header .hero-subtitle + .hero-lead',
@@ -98,7 +105,8 @@ const routes = [
     '/amoschat.html': 'chat',
     '/simple-amosvoice.html': 'voice',
   }).map(([path, brand]) => ({
-    path, brand, required: ['.app-hero h1', '.app-hero .app-media img', '.app-feature'], toolbars: ['.app-hero .actions'],
+    path, brand, legacyApp: true, required: ['.app-hero h1', '.app-hero .app-media img', '.app-feature'],
+    toolbars: ['.app-hero .actions'],
   })),
 ];
 assert.deepEqual(routes.map(({ path }) => path.endsWith('/') ? path + 'index.html' : path).map(path => path.slice(1)).sort(),
@@ -139,6 +147,8 @@ const brandColors = {
 function specification(route, width, theme) {
   return {
     width, theme, grids: route.grids ?? [], controls: route.controls, disclosureControls: route.disclosureControls,
+    sectionHeaders: route.sectionHeaders, home: route.path === '/', article: route.article ?? false,
+    legacyApp: route.legacyApp ?? false,
     toolbars: ['.nav-actions', ...(route.toolbars ?? [])],
     required: route.passthrough ? route.required : [
       'header .navbar', '.nav-menu summary', '.theme-toggle', 'main', 'footer', ...route.required,
@@ -215,14 +225,17 @@ async function checkCopy(page, index, { manual = false } = {}) {
   const after = await heights();
   const geometry = await status.evaluate(element => {
     const style = getComputedStyle(element);
-    const box = element.getBoundingClientRect();
+    const pill = element.querySelector('.hud-pill');
+    const colors = getComputedStyle(pill);
+    const box = pill.getBoundingClientRect();
     const luminance = rgb => rgb.match(/[\d.]+/g).slice(0, 3).map(Number)
       .map(channel => channel / 255)
       .map(t => t <= .04045 ? t / 12.92 : ((t + .055) / 1.055) ** 2.4)
       .reduce((total, channel, index) => total + channel * [.2126, .7152, .0722][index], 0);
-    const [light, dark] = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => b - a);
+    const [light, dark] = [luminance(colors.color), luminance(colors.backgroundColor)].sort((a, b) => b - a);
     return { ratio: (light + .05) / (dark + .05), fixed: style.position === 'fixed',
-      pointer: style.pointerEvents, inside: box.left >= 15 && box.right <= innerWidth - 15 };
+      pointer: style.pointerEvents, open: element.hasAttribute('data-open'), kind: pill.dataset.kind,
+      icon: pill.querySelector('use').getAttribute('href'), inside: box.left >= 15 && box.right <= innerWidth - 15 };
   });
   const clipboard = await page.evaluate(() => navigator.clipboard.readText());
   return [
@@ -233,7 +246,8 @@ async function checkCopy(page, index, { manual = false } = {}) {
       && await page.locator('.entry-card [role="status"]').count() === 0 && await status.count() === 1,
       [`Entry card heights changed: ${before} → ${after}`]),
     report('HUD geometry and contrast ' + label, geometry.ratio >= 7 && geometry.fixed
-      && geometry.pointer === 'none' && geometry.inside, [JSON.stringify(geometry)]),
+      && geometry.pointer === 'none' && geometry.inside && geometry.open
+      && geometry.kind === (manual ? 'warn' : 'success') && geometry.icon === '#time-hud-' + geometry.kind, [JSON.stringify(geometry)]),
   ];
 }
 
@@ -553,7 +567,7 @@ async function inspectControls(page, route, theme) {
     const store = page.locator('.store-card');
     const facts = store.locator('.store-facts');
     const initiallyClosed = await facts.isHidden();
-    await store.locator('summary').click();
+    await store.locator('.accordion-trigger').click();
     const expanded = await facts.isVisible();
     const parking = await facts.textContent();
     await withClipboard(async () => {
@@ -563,7 +577,7 @@ async function inspectControls(page, route, theme) {
         '浙江省诸暨市暨阳街道滨江北路45-3号', ['Store address copy differs']));
       await page.keyboard.press('Escape');
     });
-    await store.locator('summary').click();
+    await store.locator('.accordion-trigger').click();
     const factNames = await facts.locator('dt').allTextContents();
     checks.push(report('store details default closed and expand', initiallyClosed && expanded
       && parking.includes('路边免费划线停车位') && parking.includes('07:00–22:00')
@@ -572,10 +586,27 @@ async function inspectControls(page, route, theme) {
     const mainText = await page.locator('main').innerText();
     checks.push(report('redundant venue paragraph removed', !mainText.includes('自助营业。场馆有更衣空间与储物柜'),
       ['The removed venue paragraph returned']));
-    const entry = page.locator('.faq details').first();
-    await entry.locator('summary').click();
-    const openFaq = await entry.evaluate(element => element.open);
-    checks.push(report('faqToggle', openFaq, ['FAQ did not open']));
+    const faq = page.locator('#faq [data-variant="faq"]');
+    const questions = faq.locator('.accordion-trigger');
+    const panels = faq.locator('.accordion-panel');
+    const defaultClosed = await questions.count() === 9 && await panels.count() === 9
+      && await panels.evaluateAll(items => items.every(panel => panel.hidden));
+    await questions.first().click();
+    const openFaq = await panels.first().isVisible() && await questions.first().getAttribute('aria-expanded') === 'true';
+    await questions.first().press('Enter');
+    const closedFaq = await panels.first().isHidden() && await questions.first().getAttribute('aria-expanded') === 'false';
+    await questions.first().press('ArrowUp');
+    const focusIs = index => questions.nth(index).evaluate(element => document.activeElement === element);
+    const wrapUp = await focusIs(8);
+    await page.keyboard.press('ArrowDown');
+    const wrapDown = await focusIs(0);
+    await page.keyboard.press('ArrowDown');
+    const nextQuestion = await focusIs(1);
+    await page.keyboard.press('Home');
+    const home = await focusIs(0);
+    await page.keyboard.press('Space');
+    checks.push(report('faqToggle', defaultClosed && openFaq && closedFaq && wrapUp && wrapDown && nextQuestion
+      && home && await panels.first().isVisible(), ['FAQ default, click or keyboard behavior differs']));
     checks.push(...await inspectGymMedia(page));
   }
   if (route === assessmentRoute) checks.push(...await inspectAssessment(page));
@@ -585,7 +616,7 @@ async function inspectControls(page, route, theme) {
 async function inspectGymMedia(page) {
   const checks = [];
   await page.keyboard.press('End');
-  const lastFaq = page.locator('.faq summary').last();
+  const lastFaq = page.locator('#faq .accordion-trigger').last();
   checks.push(report('FAQ keyboard traversal', await lastFaq.evaluate(element => element === document.activeElement),
     ['End did not focus the last question']));
 
@@ -599,13 +630,13 @@ async function inspectGymMedia(page) {
   checks.push(report('AK23 shared 76rem axis', axes, ['Top-level module edges diverge']));
 
   const dialog = page.locator('.image-lightbox');
-  const heroPhoto = page.locator('.gym-hero [data-lightbox]');
+  const heroPhoto = page.locator('.gym-stack > .hero [data-lightbox-gallery]');
   await heroPhoto.click();
   checks.push(report('hero lightbox opens as single image', await dialog.isVisible()
     && await dialog.locator('[data-step]:visible').count() === 0, ['Hero lightbox state differs']));
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
-  await page.waitForFunction(() => document.activeElement.matches('.gym-hero [data-lightbox]'));
+  await page.waitForFunction(() => document.activeElement.matches('.gym-stack > .hero [data-lightbox-gallery]'));
   checks.push(report('lightbox returns focus', await heroPhoto.evaluate(element => element === document.activeElement),
     ['Lightbox did not restore focus']));
 
@@ -616,9 +647,9 @@ async function inspectGymMedia(page) {
     && await page.locator('[data-media-carousel], .gallery-views, .gallery-slides, .media-thumbs').count() === 0;
   checks.push(report('store facts and single photo grid share a module', galleryOnly, ['Extra store or carousel component']));
   const gridGeometry = await gallery.locator('.gallery-grid').evaluate(element => {
-    const photos = [...element.querySelectorAll('[data-lightbox]')];
+    const photos = [...element.querySelectorAll('[data-lightbox-gallery]')];
     const firstWidth = photos[0].getBoundingClientRect().width;
-    const uniquePhotos = new Set(photos.map(photo => photo.getAttribute('href')));
+    const uniquePhotos = new Set(photos.map(photo => photo.querySelector('img').getAttribute('src')));
     return photos.length === 9 && uniquePhotos.size === 9 && element.scrollWidth <= element.clientWidth + 1 && photos.every(photo => {
       const { width, height } = photo.getBoundingClientRect();
       return Math.abs(width - height) <= 1 && Math.abs(firstWidth - width) <= 1
@@ -626,13 +657,24 @@ async function inspectGymMedia(page) {
     });
   });
   checks.push(report('gallery square frames without overflow', gridGeometry, ['Gallery frames differ or overflow']));
-  const photo = gallery.locator('[data-lightbox]').nth(1);
+  const photo = gallery.locator('[data-lightbox-gallery]').nth(1);
   await photo.click();
   await page.keyboard.press('ArrowRight');
-  checks.push(report('gallery lightbox keyboard navigation', await dialog.locator('.lightbox-status span').textContent() === '3 / 9',
+  checks.push(report('gallery lightbox keyboard navigation', await dialog.locator('.image-lightbox__count').textContent() === '3 / 9',
     ['ArrowRight did not select the third photo']));
-  await dialog.locator('.lightbox-close').click();
-  await page.waitForFunction(() => document.activeElement.matches('#gallery [data-lightbox]'));
+  await dialog.locator('.image-lightbox__next').click();
+  const next = await dialog.locator('.image-lightbox__count').textContent();
+  await dialog.locator('.image-lightbox__previous').click();
+  const previous = await dialog.locator('.image-lightbox__count').textContent();
+  await dialog.locator('.image-lightbox__stage').evaluate(stage => {
+    const touch = x => new Touch({ identifier: 1, target: stage, clientX: x, clientY: 100 });
+    stage.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(180)] }));
+    stage.dispatchEvent(new TouchEvent('touchend', { changedTouches: [touch(60)] }));
+  });
+  checks.push(report('gallery lightbox buttons and touch swipe', next === '4 / 9' && previous === '3 / 9'
+    && await dialog.locator('.image-lightbox__count').textContent() === '4 / 9', ['Gallery button or swipe did not advance']));
+  await dialog.locator('.image-lightbox__close').click();
+  await page.waitForFunction(() => document.activeElement.matches('#gallery [data-lightbox-gallery]'));
   checks.push(report('gallery lightbox returns focus to its opener',
     await photo.evaluate(element => document.activeElement === element), ['Gallery focus returned to the wrong photo']));
 
@@ -648,7 +690,7 @@ async function inspectGymMedia(page) {
       && await guide.locator('img[src$="/trainbook-cover.webp"]').isVisible()
       && guideText.includes('免费解锁阅读完整版'),
     [JSON.stringify(guideTitles)]));
-  const guideButtons = await guide.locator('.actions, a.button, a[href="#access"], a[href*="apps.apple.com"]').count();
+  const guideButtons = await guide.locator('.actions, .action-group, a.button, a.action, a[href="#access"], a[href*="apps.apple.com"]').count();
   checks.push(report('approved guide entry button stays removed',
     guideButtons === 0 && !guideText.includes('查看小程序与 App 入口'),
     [`Guide still renders ${guideButtons} entry control(s)`]));
@@ -745,18 +787,24 @@ async function verifyGeometryMutations(browser, origin) {
     assert.deepEqual(baselineFailures, [], 'Mutation control fixture must pass');
     const mutations = [
       { label: 'unequal cards', css: '[data-grid="levels"] > :first-child { align-self: start; height: 50px }', check: 'UnequalGridRowHeight' },
-      { label: 'unequal controls', css: '.gym-hero .button:first-child { height: 49px }', check: 'ControlHeightMismatch' },
-      { label: 'horizontal overflow', css: 'main { width: calc(100vw + 8px) }', check: 'documentWidth' },
-      { label: 'CTA overlay', css: '.gym-hero::after { content: ""; position: fixed; inset: 0; z-index: 8 }', check: 'ctaHit' },
-      { label: 'button wraps', css: '.gym-hero .button:first-child { white-space: normal; width: 40px; min-width: 0 }', check: 'singleLineControls' },
+      { label: 'unequal controls', css: '.gym-stack > .hero .action:first-child { height: 49px }', check: 'ControlHeightMismatch' },
+      { label: 'horizontal overflow', css: '#main { width: calc(100vw + 8px) }', check: 'documentWidth' },
+      { label: 'CTA overlay', css: '.gym-stack > .hero::after { content: ""; position: fixed; inset: 0; z-index: 8 }', check: 'ctaHit' },
+      { label: 'button wraps', css: '.gym-stack > .hero .action:first-child { white-space: normal; width: 40px; min-width: 0 }', check: 'singleLineControls' },
       { label: 'partial-width card', css: '.store-card { width: 85% }', check: 'fullRow' },
+      { label: 'excessive title gap', css: '#store .section-header { margin-bottom: 47px }', check: 'sectionHeaderGap' },
+      { label: 'title touches content', css: '#store .section-header { margin-bottom: 5px }', check: 'sectionHeaderGap' },
+      { label: 'desktop card padding', css: 'main .content-card { padding-right: 20px !important }', check: 'responsiveCardPadding' },
     ];
-    for (const mutation of mutations) {
-      const style = await page.addStyleTag({ content: mutation.css });
-      const checks = await page.evaluate(inspectPage, spec);
-      assert(checks.some(check => check.check.startsWith(mutation.check) && check.status === 'failed'), mutation.label);
-      await style.evaluate(element => element.remove());
+    async function verifyMutations(mutations, spec) {
+      for (const mutation of mutations) {
+        const style = await page.addStyleTag({ content: mutation.css });
+        const checks = await page.evaluate(inspectPage, spec);
+        assert(checks.some(check => check.check.startsWith(mutation.check) && check.status === 'failed'), mutation.label);
+        await style.evaluate(element => element.remove());
+      }
     }
+    await verifyMutations(mutations, spec);
     const missing = await page.evaluate(inspectPage, { ...spec, required: ['.missing-selector'] });
     assert(missing.some(check => check.status === 'not_run' && check.failures[0].includes('MissingRequiredTarget')));
     await page.setViewportSize({ width: 390, height: 900 });
@@ -768,10 +816,21 @@ async function verifyGeometryMutations(browser, origin) {
     });
     const ambiguous = await checkCopy(page, 0);
     assert(ambiguous.some(check => check.check.startsWith('copy feedback ') && check.status === 'failed'));
-    await page.locator('[data-copy]').first().evaluate((button, label) => {
-      button.dataset.copyLabel = label;
-    }, copyLabels[0]);
-    console.log('Gate 1 self-check: 9/9 browser mutations detected.');
+    const articleRoute = routes.find(route => route.article);
+    await page.goto(origin + articleRoute.path, { waitUntil: 'networkidle' });
+    const articleSpec = specification(articleRoute, 390, 'light');
+    const articleBaseline = await page.evaluate(inspectPage, articleSpec);
+    assert.deepEqual(articleBaseline.filter(check => check.status !== 'passed'), [], 'Mobile article mutation control fixture must pass');
+    const mobileMutations = [
+      { label: 'mobile header gutter', css: 'header .shell { width: calc(100% - 3rem) }', check: 'responsiveHeaderGutter' },
+      { label: 'mobile main gutter', css: 'main .article-shell { width: calc(100% - 3rem) }', check: 'responsiveMainGutter' },
+      { label: 'mobile shell misalignment', css: 'main .article-shell { margin-left: 16px }', check: 'responsiveShellAlignment' },
+      { label: 'mobile reading padding', css: 'main .prose { padding: 16px }', check: 'responsiveCardPadding' },
+    ];
+    await verifyMutations(mobileMutations, articleSpec);
+    const mutationCount = mutations.length + mobileMutations.length + 3;
+    console.log(`Gate 1 self-check: ${mutationCount}/${mutationCount} browser mutations detected.`);
+    await page.goto(origin + gymRoute.path, { waitUntil: 'networkidle' });
 
     await page.evaluate(async () => {
       await navigator.clipboard.writeText('');
@@ -857,8 +916,8 @@ async function verifyGymResponsive(browser, origin) {
         await page.setViewportSize({ width: 390, height: 900 });
         await page.locator('html').evaluate(root => { root.style.fontSize = ''; });
         const mutations = [
-          ['heroOrder', '.page-hero-banner > .hero-media { order: 0 }'],
-          ['assessmentPosition', '#science .section-title-row .actions { transform: translateX(-8px) }'],
+          ['heroOrder', '.gym-stack > .hero > .hero-media { order: 0 }'],
+          ['assessmentPosition', '#science .section-header--with-status .action-group { transform: translateX(-8px) }'],
           ['entryLogoFree', '.entry-heading { padding-inline-start: 56px }'],
         ];
         for (const [check, css] of mutations) {
@@ -875,8 +934,8 @@ async function verifyGymResponsive(browser, origin) {
         assert(baseline.topAnchorAligned && baseline.bottomAnchorAligned && baseline.mediaInsideCard,
           'Hero anchor control fixture must pass: ' + JSON.stringify(baseline));
         const heroMutations = [
-          ['topAnchorAligned', '.gym-page .gym-hero .ak23-brand { margin-block-start: 14px }'],
-          ['bottomAnchorAligned', '.page-hero-banner .page-hero-copy > .actions { margin-block-end: 20px }'],
+          ['topAnchorAligned', '.gym-page .gym-stack > .hero .ak23-brand { margin-block-start: 14px }'],
+          ['bottomAnchorAligned', '.gym-stack > .hero .hero-copy > .action-group { margin-block-end: 20px }'],
         ];
         for (const [check, css] of heroMutations) {
           const style = await page.addStyleTag({ content: css });
@@ -888,11 +947,11 @@ async function verifyGymResponsive(browser, origin) {
         const columnBaseline = await page.evaluate(inspectHeroAlignment);
         assert(columnBaseline.mediaInsideCard,
           'Hero column control fixture must pass: ' + JSON.stringify(columnBaseline));
-        const columnStyle = await page.addStyleTag({ content: '.gym-page .gym-hero figure { width: calc(100% + 24px); }' });
+        const columnStyle = await page.addStyleTag({ content: '.gym-page .gym-stack > .hero figure { width: calc(100% + 24px); }' });
         const columnMutated = await page.evaluate(inspectHeroAlignment);
         assert.equal(columnMutated.mediaInsideCard, false, 'mediaInsideCard mutation was missed');
         await columnStyle.evaluate(element => element.remove());
-        const cropStyle = await page.addStyleTag({ content: '.gym-page .gym-hero figure img { height: 80px; object-fit: cover; }' });
+        const cropStyle = await page.addStyleTag({ content: '.gym-page .gym-stack > .hero figure img { height: 80px; object-fit: cover; }' });
         assert.equal((await page.evaluate(inspectHeroAlignment)).photoUncropped, false, 'photoUncropped mutation was missed');
         await cropStyle.evaluate(element => element.remove());
         console.log('AK23 hero self-check: 4/4 hero geometry mutations detected.');

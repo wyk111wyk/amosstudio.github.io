@@ -36,14 +36,9 @@ await Promise.all([
   cp(join(root, 'src/components/studio-v133-tokens.css'), join(dist, 'css/studio-v133-tokens.css')),
   cp(join(root, 'src/components/studio-v133.css'), join(dist, 'css/studio-v133.css')),
   cp(join(root, 'src/components/studio-v133-interactions.mjs'), join(dist, 'js/studio-v133-interactions.mjs')),
-  cp(join(root, 'src/styles/tokens.css'), join(dist, 'css/tokens.css')),
   cp(join(root, 'src/pages/home.css'), join(dist, 'css/home.css')),
-  cp(join(root, 'src/pages/app.css'), join(dist, 'css/app.css')),
-  cp(join(root, 'src/pages/amos-review.css'), join(dist, 'css/amos-review.css')),
-  cp(join(root, 'src/components/content-cards.css'), join(dist, 'css/content-cards.css')),
   cp(join(root, 'src/components/media-carousel-interactions.mjs'), join(dist, 'js/media-carousel-interactions.mjs')),
   cp(join(root, 'src/components/detail-accordion-interactions.mjs'), join(dist, 'js/detail-accordion-interactions.mjs')),
-  cp(join(root, 'src/pages/detail-interactions.mjs'), join(dist, 'js/detail-interactions.mjs')),
   cp(join(root, 'src/pages/home-interactions.mjs'), join(dist, 'js/home-interactions.mjs')),
 ]);
 
@@ -61,10 +56,11 @@ await emitPage({
   title: 'Amos系列应用介绍',
   description: '有关Amos系列应用的理念和介绍',
   body: homePage(),
-  className: 'studio-home',
+  className: 'studio-home amos-v133',
   navigation: homeNavigation,
-  stylesheet: 'home.css',
-  script: 'home-interactions.mjs',
+  stylesheet: ['studio-v133.css', 'home.css'],
+  scripts: ['studio-v133-interactions.mjs', 'home-interactions.mjs'],
+  hud: siteHudToast(),
 });
 await emitPage({
   path: gymPath,
@@ -73,9 +69,9 @@ await emitPage({
   description: `${store.name}位于${storeAddress(store)}，${storeHours(store)}自助营业。了解门店设施、抖音团购访客入馆指引及 L1–L6 科学训练自测。`,
   body: gymPage({ store, levels, faq, download: gymApp.download }),
   structuredData: gymSchema(store),
-  className: 'gym-page',
-  componentTokens: true,
-  stylesheet: 'content-cards.css',
+  className: 'gym-page amos-v133',
+  stylesheet: 'studio-v133.css',
+  hud: siteHudToast(),
   script: 'gym.mjs',
 });
 await emitPage({
@@ -84,7 +80,9 @@ await emitPage({
   title: 'L1–L6 科学训练自测',
   description: 'AK23 六维训练评估，按年龄、性别与训练目标计算 L1–L6 分级。身体数据全程在浏览器内处理。',
   body: assessmentPage(),
-  componentTokens: true,
+  className: 'assessment-page amos-v133',
+  stylesheet: 'studio-v133.css',
+  hud: siteHudToast(),
   script: 'assessment.mjs',
 });
 
@@ -101,8 +99,8 @@ for (const app of apps.details) {
     body: isTime ? amosTimePage(app, prefix) : isReview ? amosReviewPage(app, prefix) : appPage(app, prefix, related),
     // The approved v1.3.3 stylesheet still uses the original Time page scope.
     className: isTime ? 'amos-time' : isReview ? 'amos-time amos-review' : undefined,
-    stylesheet: isTime ? 'studio-v133.css' : isReview ? 'amos-review.css' : app.hero.variant === 'product' ? 'app.css' : undefined,
-    script: isTime || isReview ? 'studio-v133-interactions.mjs' : app.presentation === 'standard' ? 'detail-interactions.mjs' : undefined,
+    stylesheet: isTime || isReview ? 'studio-v133.css' : undefined,
+    script: isTime || isReview ? 'studio-v133-interactions.mjs' : undefined,
     hud: isTime || isReview ? siteHudToast() : undefined,
     footerQuote: app.presentation === 'standard' ? app.quote : undefined,
   });
@@ -117,7 +115,9 @@ for (const { file, cover, description } of [...gymArticles, ...policyArticles]) 
   await emitPage({
     path,
     brand: 'gym',
-    componentTokens: file !== 'privacydeal',
+    className: 'article-page amos-v133',
+    stylesheet: 'studio-v133.css',
+    hud: siteHudToast(),
     title,
     description,
     body: articlePage({

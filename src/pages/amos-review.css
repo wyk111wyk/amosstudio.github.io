@@ -1,8 +1,0 @@
-@import "./studio-v133.css";
-
-@media (width >= 768px) {
-  .amos-review #review-widget { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
-}
-
-/* Keep the shared dark-theme primary hover contrast on the v1.3.3 action. */
-[data-theme="dark"] .amos-review .action.primary:hover { color: var(--on-button-hover); }

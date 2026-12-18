@@ -19,8 +19,17 @@
     --hud-bg: #163632;
     --hud-text: #fffFFF;
     --radius: 1rem;
+    --gutter: 24px;
+    --card-padding: 16px;
     --control-height: 2.75rem;
     --control-padding-inline: .65rem;
+  }
+
+  @media (width < 640px) {
+    :root {
+      --gutter: 12px;
+      --card-padding: 8px;
+    }
   }
 
   :root[data-theme="dark"] {
@@ -199,7 +208,7 @@
   a { color: var(--accent); text-underline-offset: .19em; }
   :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   [id] { scroll-margin-top: .7rem; }
-  .shell { width: min(100% - 2rem, 76rem); margin-inline: auto; }
+  .shell { width: min(100% - 2 * var(--gutter, 24px), 76rem); margin-inline: auto; }
   .muted { color: var(--muted); }
   .numeric { font-variant-numeric: tabular-nums; }
   .skip-link {
@@ -269,7 +278,7 @@
   .nav-menu { position: relative; }
   .nav-menu summary { list-style: none; }
   summary::-webkit-details-marker { display: none; }
-  .nav-menu summary::after, .faq summary::after, .store-card summary::after {
+  .nav-menu summary::after {
     content: "";
     width: .45rem;
     height: .45rem;
@@ -366,7 +375,6 @@
   }
   @media (min-width: 768px) {
     :root { --control-height: 2.5rem; }
-    .shell { width: min(100% - 3rem, 76rem); }
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (min-width: 1024px) {
@@ -410,7 +418,7 @@
   }
   .studio-hero-media img { width: 100%; height: 100%; object-fit: cover; }
   .app-group .section-header h3 { font-size: 1.24rem; }
-  .app-card { display: flex; flex-direction: column; align-items: flex-start; padding: 1.15rem; gap: .38rem; }
+  .app-card { display: flex; flex-direction: column; align-items: flex-start; padding: var(--card-padding); gap: .38rem; }
   .app-icon { display: inline-flex; margin-bottom: .3rem; border-radius: 1rem; }
   .app-icon img { width: 4rem; height: 4rem; border-radius: inherit; }
   .app-card p { font-size: .9rem; }
@@ -419,43 +427,7 @@
   .studio-note img { margin-bottom: .65rem; border-radius: .55rem; }
   .studio-note p { margin-top: .5rem; }
 
-  .gym-hero figure { position: relative; }
-  .gym-hero figure img { width: 100%; }
-  .gym-hero figcaption {
-    position: absolute;
-    right: .75rem;
-    bottom: .75rem;
-    border-radius: var(--radius-pill);
-    padding: .2rem .55rem;
-    background: var(--hud-bg);
-    color: var(--hud-text);
-    font: var(--fw-meta-label) var(--fs-meta-label)/var(--lh-meta-label) var(--type-family);
-  }
-  .gym-stack { gap: clamp(1.5rem, 3.35vw, 2.8rem); }
-  .store-facts { display: grid; gap: .8rem; }
-  .store-facts div { padding-inline-start: .7rem; border-inline-start: 2px solid var(--border); }
-  .store-facts dt { font-size: .8125rem; color: var(--muted); }
-  .store-facts dd { margin: .12rem 0 0; font-weight: 600; }
-  .entry-card, .steps .card, .levels .card { display: grid; align-content: start; gap: .5rem; padding: 1.15rem; }
-  .entry-card { grid-template-rows: auto 1fr auto; }
-  .entry-card .actions { padding-top: .35rem; }
-  .steps { list-style: none; padding: 0; }
-  .steps span, .levels h3 span { color: var(--accent); font: var(--fw-card-title) var(--fs-card-title)/var(--lh-card-title) var(--type-family); font-variant-numeric: tabular-nums; }
-  .faq { display: grid; gap: .5rem; }
-  .faq summary {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: .8rem;
-    min-height: 2.75rem;
-    padding: .6rem 1rem;
-    list-style: none;
-    font-weight: 650;
-    cursor: pointer;
-  }
-  .faq details > p { padding: 0 1rem .75rem; color: var(--muted); }
-
-  .article-shell { width: min(100% - 2rem, 56rem); gap: .9rem; }
+  .article-shell { width: min(100% - 2 * var(--gutter, 24px), 56rem); gap: .9rem; }
   .prose { padding: clamp(1rem, 5vw, 3.5rem); line-height: var(--lh-card-body, 1.8); overflow-wrap: anywhere; }
   .prose h1 { font-size: var(--fs-page-title, clamp(1.85rem, 4vw, 3rem)); }
   .prose h2 { font-size: var(--fs-section-title, 1.32rem); margin-top: 1.65rem; }
@@ -476,7 +448,6 @@
   @media (min-width: 768px) {
     .studio-hero, .page-hero-banner { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
     .product-hero > .hero-media { align-self: stretch; }
-    .store-facts { grid-template-columns: minmax(0, 1fr) minmax(0, .68fr) minmax(0, 1.3fr); }
   }
 }
 
@@ -604,29 +575,6 @@
   .ak23-brand img { width: 100%; height: 100%; object-fit: contain; object-position: left center; }
   .ak23-brand .logo-dark, [data-theme="dark"] .ak23-brand .logo-light { display: none; }
   [data-theme="dark"] .ak23-brand .logo-dark { display: block; }
-  .store-card summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .55rem;
-    padding: .85rem clamp(.8rem, 2.5vw, 1.7rem);
-    list-style: none;
-    cursor: pointer;
-  }
-  .store-card summary strong { flex-shrink: 0; }
-  .store-card summary span { margin-inline-start: auto; font-size: .8rem; }
-  .store-card[open] summary { border-bottom: 1px solid var(--border); }
-  .store-card .store-facts { padding: clamp(1rem, 2.5vw, 1.7rem); }
-  .science-stack { display: grid; gap: .8rem; }
-  .science-stack .section-header { margin-bottom: 0; }
-  .science-card { padding: clamp(1rem, 3vw, 2rem); }
-  .science-card p { margin-top: .6rem; }
-  .science-dimensions { margin: 1rem 0; }
-  .science-dimensions div { padding: .65rem .8rem; border-radius: var(--radius-control); background: var(--wash); }
-  .science-dimensions dt strong { color: var(--accent); }
-  .science-dimensions dd { margin-inline-start: 0; font-size: var(--fs-card-body); color: var(--muted); }
-
-
   .app-introduction, .app-editorial, .related-apps { display: grid; gap: .65rem; }
   .app-introduction { width: min(100%, 66rem); }
   .related-apps { padding: clamp(1rem, 3vw, 2rem); }
@@ -636,11 +584,16 @@
   .app-feature .app-media img { width: 100%; }
   .app-feature .app-media:not(.app-media-pair, .app-media-gallery) img { max-width: min(100%, 34rem); }
 
-  #assessment-form, .assessment-stack { display: grid; gap: clamp(1rem, 3vw, 2rem); }
+  #assessment-form { display: grid; gap: var(--section-gap-standard); }
   .assessment-intro, .assessment-step {
     display: grid;
     gap: .85rem;
-    padding: clamp(1rem, 3vw, 2rem);
+    padding: var(--card-padding);
+  }
+  @media (width < 640px) {
+    .prose, .app-hero, .app-feature, .app-quote, .related-apps, .assessment-intro, .assessment-step {
+      padding: var(--card-padding, 8px);
+    }
   }
   .assessment-intro h1 { font-size: var(--fs-page-title); }
   .assessment-fields, .track-fields, .assessment-field { display: grid; gap: .65rem; min-width: 0; }
@@ -705,8 +658,6 @@
   .track-options input { width: 1rem; height: 1rem; accent-color: var(--accent); }
   .track-options input:disabled { cursor: inherit; }
   #assessment-track-note { white-space: pre-line; }
-  .dimension-card { margin: 0; padding: 1rem; }
-  .dimension-card legend { padding-inline: .3rem; font: var(--fw-card-title) var(--fs-card-title)/var(--lh-card-title) var(--type-family); }
   .dimension-card > p { margin-bottom: .7rem; }
   #barbell-inputs, #senior-inputs { grid-column: 1 / -1; }
   .assessment-result { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; }
@@ -737,7 +688,7 @@
     .assessment-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (min-width: 768px) {
-    [data-grid="apps"].grid-three, .gym-stack .grid-three, .profile-fields {
+    [data-grid="apps"].grid-three, .profile-fields {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .app-hero:has(> .app-media) { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
@@ -749,387 +700,5 @@
     .app-media-gallery img { height: clamp(15rem, 33vw, 27rem); }
     .assessment-bar { grid-template-columns: minmax(13rem, .8fr) minmax(0, 1fr) auto; align-items: center; }
     .assessment-bar meter { grid-row: auto; grid-column: auto; }
-  }
-}
-
-@layer pages {
-  .gym-page {
-    --gym-card-padding: clamp(1rem, 2.5vw, 1.5rem);
-    --gym-card-gap: .75rem;
-    --gym-success: #123e32;
-    --gym-notice: #582c09;
-    --gym-hud-text: #fff;
-  }
-  [data-theme="dark"] .gym-page {
-    --gym-success: #d6f6e7;
-    --gym-notice: #ffe8c5;
-    --gym-hud-text: #14201e;
-  }
-
-  .gym-page .gym-stack { gap: clamp(2rem, 4.2vw, 3.5rem); }
-  .gym-page .gym-stack > * { min-inline-size: 0; }
-  .gym-page .gym-stack .grid { gap: var(--gym-card-gap); }
-  .gym-page .section-header { margin-block-end: .9375rem; }
-  .gym-page .section-header h2 {
-    font-size: var(--fs-section-title);
-    font-weight: var(--fw-section-title);
-    line-height: var(--lh-section-title);
-    letter-spacing: var(--ls-section-title);
-  }
-  .gym-page .section-subtitle {
-    max-inline-size: 65ch;
-    margin-block-start: .425rem;
-    color: var(--muted);
-    font-size: var(--fs-section-subtitle);
-    font-weight: var(--fw-section-subtitle);
-    line-height: var(--lh-section-subtitle);
-  }
-  .gym-page .science-stack { gap: var(--gym-card-gap); }
-  .gym-page .science-stack .section-header { margin-block-end: .1875rem; }
-  .gym-page .gym-hero {
-    --hero-action-gap: .75rem;
-    gap: clamp(1.25rem, 3.6vw, 3.25rem);
-    padding: clamp(1rem, 2.85vw, 2.625rem);
-    overflow: visible;
-    border-radius: var(--radius-card);
-    box-shadow: 0 4px 14px #0f21260c;
-  }
-  .gym-page .gym-hero-copy { min-width: 0; }
-  .gym-page .gym-hero .actions { padding-block-start: var(--hero-action-gap); }
-  @media (width >= 768px) {
-    .gym-page .gym-hero-copy {
-      display: flex;
-      flex-direction: column;
-      align-self: stretch;
-      align-items: flex-start;
-    }
-    .gym-page .gym-hero-copy .actions { margin-block-start: auto; }
-  }
-  .gym-page .gym-hero .ak23-brand { display: none; inline-size: clamp(5.25rem, 7.2vw, 6.5rem); }
-  .gym-page .gym-hero .ak23-brand img { object-position: left top; }
-  .gym-page .gym-hero h1 {
-    margin-block-start: 0;
-    font-size: var(--fs-page-title);
-    font-weight: var(--fw-page-title);
-    line-height: var(--lh-page-title);
-    text-wrap: balance;
-  }
-  .gym-page .gym-hero .lead { margin-block-start: .85rem; max-inline-size: 68ch; font-weight: var(--fw-section-subtitle); color: var(--text); }
-  .gym-page .hero-subtitle, .gym-page .hero-meta { color: var(--muted); }
-  .gym-page .hero-subtitle { margin-block-start: .5rem; }
-  .gym-page .hero-meta { margin-block-start: 1.1rem; font: var(--fw-meta-label) var(--fs-meta-label)/var(--lh-meta-label) var(--type-family); }
-  .gym-page .gym-hero figure {
-    align-self: start;
-    height: auto;
-    min-height: 0;
-    min-width: 0;
-    border-radius: var(--radius-card);
-    background: none;
-  }
-  .gym-page .gym-hero figcaption {
-    inset: auto auto .5rem .5rem;
-    background: #202a2e;
-    color: white;
-    pointer-events: none;
-  }
-
-  .gym-page .gym-stack .actions { gap: .625rem; }
-  .gym-page .gym-stack .button {
-    --action-fill: var(--surface);
-    --action-line: var(--border);
-    --action-ink: var(--accent);
-    --action-hover: var(--wash);
-    --action-active: color-mix(in srgb, var(--wash) 88%, var(--accent));
-    gap: .375rem;
-    min-width: 44px;
-    height: 46px;
-    padding: 0 .875rem;
-    border-color: var(--action-line);
-    border-radius: var(--radius-control);
-    background: var(--action-fill);
-    color: var(--action-ink);
-    font: var(--fw-button-label) var(--fs-button-label)/var(--lh-button-label) var(--type-family);
-    transition: background-color 130ms, border-color 130ms;
-  }
-  .gym-page .gym-stack .button:hover { background: var(--action-hover); }
-  .gym-page .gym-stack .button:active { background: var(--action-active); }
-  .gym-page .gym-stack .button-primary {
-    --action-fill: var(--button);
-    --action-line: var(--button);
-    --action-ink: var(--on-button);
-    --action-hover: var(--button-hover);
-    --action-active: color-mix(in srgb, var(--button) 76%, black);
-  }
-  .gym-page .gym-stack .button-store {
-    --action-fill: #0071e3;
-    --action-line: #0071e3;
-    --action-ink: white;
-    --action-hover: #0064cb;
-    --action-active: #0056ae;
-  }
-  .gym-page .button-store:focus-visible { outline-color: #005cb9; }
-  [data-theme="dark"] .gym-page .button-store:focus-visible { outline-color: #80baff; }
-  .gym-page .gym-stack .button-copy {
-    --action-fill: color-mix(in srgb, var(--surface) 57%, var(--wash));
-  }
-  .gym-page .gym-stack .is-copied {
-    --action-fill: var(--wash);
-    --action-line: var(--accent);
-  }
-  .gym-page .copy-face { display: grid; align-items: center; }
-  .gym-page .copy-face > span { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: .375rem; }
-  .gym-page .copy-face > :last-child, .gym-page .is-copied .copy-face > :first-child { opacity: 0; }
-  .gym-page .is-copied .copy-face > :last-child { opacity: 1; }
-  .gym-page .copy-face svg { flex: none; width: 1.05rem; height: 1.05rem; }
-  .gym-page .site-hud {
-    inset-block-end: max(1rem, env(safe-area-inset-bottom));
-    gap: 9px;
-    min-block-size: 38px;
-    padding: 8px 14px;
-    border-radius: var(--radius-pill);
-    color: var(--gym-hud-text);
-    box-shadow: 0 6px 24px #0003;
-  }
-  .gym-page .site-hud svg { inline-size: 17px; block-size: 17px; }
-  .gym-page .site-hud[data-kind="success"] { background: var(--gym-success); }
-  .gym-page .site-hud[data-kind="notice"] { background: var(--gym-notice); }
-
-  .gym-page :is(.entry-card, .steps .card, .levels .card, .science-card, .guide-card, .guide-topics .card, .media-gallery) {
-    padding: var(--gym-card-padding);
-  }
-  .gym-page .gym-stack :is(h3, .faq summary, .store-card summary strong) {
-    font-size: var(--fs-card-title);
-    font-weight: var(--fw-card-title);
-    line-height: var(--lh-card-title);
-  }
-  .gym-page .gym-stack .card :is(p, ol, dd):not(.lead, .hero-subtitle, .hero-meta, .eyebrow) {
-    font-size: var(--fs-card-body);
-    line-height: var(--lh-card-body);
-  }
-  .gym-page .gym-stack :is(.entry-card > p, .steps p, .levels p, .guide-topics p) { color: var(--muted); }
-  .gym-page :is(.steps .card, .levels .card) { gap: .625rem; }
-  .gym-page #guide { container: gym-guide / inline-size; }
-  .gym-page .guide-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: clamp(1.25rem, 4vw, 2rem);
-    align-items: start;
-  }
-  .gym-page .guide-card figure { text-align: center; }
-  .gym-page .guide-card figure img {
-    width: min(100%, 13rem);
-    margin-inline: auto;
-    border-radius: var(--radius-control);
-    box-shadow: var(--shadow);
-  }
-  .gym-page .guide-card figcaption {
-    margin-block-start: .5rem;
-    color: var(--muted);
-    font-size: var(--fs-meta-label);
-    font-weight: var(--fw-meta-label);
-    line-height: var(--lh-meta-label);
-  }
-  .gym-page .guide-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  .gym-page .guide-topics {
-    --guide-min-column: max(11rem, (100% - var(--gym-card-gap)) / 2);
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--guide-min-column)), 1fr));
-    list-style: none;
-    padding: 0;
-    overflow-wrap: anywhere;
-  }
-  .gym-page .guide-topics .card { background: var(--canvas); }
-  .gym-page .guide-topics p { margin-block-start: .625rem; }
-
-  .gym-page :is(.store-card, .faq details) { overflow: hidden; }
-  .gym-page :is(.store-card, .faq details):is([open], :has(> summary:is(:hover, :focus-visible))) {
-    border-color: var(--accent);
-  }
-  .gym-page :is(.store-card, .faq details)[open] {
-    background: color-mix(in srgb, var(--surface) 78%, var(--wash));
-  }
-  .gym-page :is(.store-card, .faq) summary {
-    min-height: 44px;
-    padding: .625rem var(--gym-card-padding);
-  }
-  .gym-page :is(.store-card, .faq) summary::after {
-    width: .75rem;
-    height: .75rem;
-    margin-inline-start: auto;
-    border: 0;
-    color: var(--accent);
-    background: currentColor;
-    clip-path: polygon(12% 23%, 50% 61%, 88% 23%, 100% 35%, 50% 85%, 0 35%);
-    transform: none;
-    rotate: 90deg;
-    transition: rotate .18s ease;
-  }
-  .gym-page :is(.store-card, .faq details)[open] > summary::after { rotate: 0deg; }
-  .gym-page :is(.store-card, .faq) summary:hover { background: color-mix(in srgb, var(--surface) 55%, var(--wash)); }
-  .gym-page :is(.store-card, .faq details):has(> summary:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-  }
-  .gym-page :is(.store-card, .faq) summary:focus-visible { outline: none; }
-  .gym-page :is(.store-card, .faq details)[open] summary { background: var(--wash); }
-  .gym-page :is(.store-card, .faq) summary:active { background: color-mix(in srgb, var(--wash) 92%, var(--accent)); }
-  .gym-page .store-card summary { flex-wrap: wrap; border-bottom: 0; }
-  .gym-page .store-card summary span { margin-inline-start: 0; font-size: var(--fs-meta-label); font-weight: var(--fw-meta-label); line-height: var(--lh-meta-label); }
-  .gym-page .store-card .store-facts {
-    grid-template-columns: 1fr;
-    max-inline-size: 78ch;
-    gap: .75rem;
-    padding: .75rem var(--gym-card-padding) 0;
-  }
-  .gym-page .store-facts > div {
-    display: grid;
-    grid-template-columns: 5em minmax(0, 1fr);
-    gap: .75rem;
-    align-items: baseline;
-    padding: 0;
-    border: 0;
-  }
-  .gym-page .store-facts dt { font-size: var(--fs-meta-label); font-weight: var(--fw-meta-label); line-height: var(--lh-meta-label); }
-  .gym-page .store-facts dd { margin: 0; font-weight: var(--fw-card-body); color: var(--muted); }
-  .gym-page .store-actions, .gym-page .faq details > p { padding: .75rem var(--gym-card-padding) 1rem; }
-  .gym-page .faq details > p { max-inline-size: 68ch; }
-
-  .gym-page .image-lightbox-trigger {
-    position: relative;
-    display: block;
-    min-inline-size: 0;
-    border-radius: inherit;
-    cursor: zoom-in;
-  }
-  .gym-page .image-lightbox-trigger img { border-radius: inherit; }
-  .gym-page .image-zoom {
-    position: absolute;
-    inset: .5rem .5rem auto auto;
-    display: grid;
-    place-items: center;
-    inline-size: 2rem;
-    block-size: 2rem;
-    border-radius: var(--radius-pill);
-    color: white;
-    background: #202a2e;
-    pointer-events: none;
-  }
-  .gym-page .image-lightbox-trigger:is(:hover, :focus-visible) .image-zoom { background: #354850; }
-  .gym-page .image-lightbox-trigger:active .image-zoom { background: #11191c; }
-  .gym-page .gym-hero figure img { height: auto; }
-
-  .gym-page .media-gallery { margin-block-start: var(--gym-card-gap); }
-  .gym-page .gallery-grid {
-    --gallery-gap: var(--grid-gap-standard);
-    max-width: 1156px;
-    margin-block-start: 1rem;
-    margin-inline: auto;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(200px, (100% - 3 * var(--gallery-gap)) / 4)), 1fr));
-    gap: var(--gallery-gap);
-  }
-  .gym-page .media-gallery figure { min-inline-size: 0; }
-  .gym-page .media-gallery .image-lightbox-trigger {
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
-    background: var(--canvas);
-  }
-  .gym-page .media-gallery img {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    object-fit: contain;
-  }
-  .gym-page .gallery-grid .image-lightbox-trigger { aspect-ratio: 1; }
-  .gym-page .media-gallery figcaption {
-    padding-block-start: .375rem;
-    color: var(--muted);
-    font-size: var(--fs-meta-label);
-    font-weight: var(--fw-meta-label);
-    line-height: var(--lh-meta-label);
-  }
-  html:has(.image-lightbox[open]) { overflow: hidden; overscroll-behavior: none; }
-  .gym-page:has(.image-lightbox[open]) { padding-inline-end: var(--lightbox-scrollbar, 0px); }
-  .gym-page .image-lightbox {
-    position: fixed;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    max-inline-size: none;
-    max-block-size: none;
-    margin: 0;
-    padding: max(.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
-      max(.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
-    border: 0;
-    background: #11191c;
-    color: white;
-  }
-  .gym-page .image-lightbox[open] { display: grid; gap: .625rem; grid-template-rows: auto minmax(0, 1fr) auto; }
-  .gym-page .image-lightbox::backdrop { background: #11191c; }
-  .gym-page .lightbox-close { justify-self: end; }
-  .gym-page .lightbox-stage { position: relative; touch-action: pinch-zoom; }
-  .gym-page .lightbox-stage img {
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-  }
-  .gym-page .lightbox-footer {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    justify-self: center;
-    width: min(100%, 40rem);
-    gap: .75rem;
-    text-align: center;
-    font: var(--fw-meta-label) var(--fs-meta-label)/var(--lh-meta-label) var(--type-family);
-  }
-  .gym-page .image-lightbox[data-single] .lightbox-status { grid-column: 1 / -1; }
-  .gym-page .image-lightbox button {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border: 1px solid #9aabb2;
-    border-radius: var(--radius-pill);
-    background: #29383e;
-    color: inherit;
-    cursor: pointer;
-  }
-  .gym-page .image-lightbox button:hover { background: #354850; }
-  .gym-page .image-lightbox button:active { background: #11191c; }
-  .gym-page .image-lightbox button:focus-visible { outline-color: white; }
-
-  @container gym-guide (min-width: 42rem) {
-    .gym-page .guide-card { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); }
-  }
-  @media (min-width: 1024px) {
-    .gym-page .gym-hero .ak23-brand { display: block; }
-    .gym-page .gym-hero .ak23-brand + h1 { margin-block-start: 1.15rem; }
-    .gym-page .guide-topics { --guide-min-column: max(11rem, (100% - 2 * var(--gym-card-gap)) / 3); }
-    .gym-page .site-hud { inset-block-end: max(1.5rem, env(safe-area-inset-bottom)); }
-  }
-  @media (min-width: 768px) and (max-width: 1023px) {
-    .gym-page .gym-stack .grid-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (width < 1024px) {
-    .gym-page .gym-hero .actions {
-      --hero-button-gap: .625rem;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, (100% - var(--hero-button-gap)) / 2)), 1fr));
-      gap: var(--hero-button-gap);
-      width: 100%;
-    }
-    .gym-page .gym-hero .button { min-width: 0; padding-inline: .65rem; }
-    .gym-page .gym-hero .actions > :is(:only-child, :first-child:nth-last-child(3)) { grid-column: 1 / -1; }
-  }
-  @media (max-width: 360px) {
-    .gym-page .gym-hero .actions { grid-template-columns: minmax(0, 1fr); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .gym-page .gym-stack .button, .gym-page :is(.store-card, .faq) summary::after { transition: none; }
   }
 }

@@ -1,19 +1,20 @@
 /* Amos Studio approved component library v1.3.3.
-   Component rules and end-of-source corrections are scoped to this consumer.
-   The layout's existing HUD styles yield to the finalized HUD on this route. */
+   Component rules and end-of-source corrections are scoped to opted-in pages.
+   The layout's existing HUD styles yield to the finalized HUD on those pages. */
 @import "./studio-v133-tokens.css";
 
 @layer components {
-  .amos-time .site-hud { all: revert-layer; }
+  :is(.amos-time, .amos-v133) .site-hud { all: revert-layer; }
 }
 
-html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavior:none }
+html:has(:is(.amos-time, .amos-v133) .image-lightbox[open]) { overflow:hidden; overscroll-behavior:none }
 
-.amos-time .page-stack { gap:var(--section-gap-standard) }
-.amos-time .site-footer { padding-block-start:56px }
-.amos-time .footer-quote { margin-block-start:0 }
+:is(.amos-time, .amos-v133) .page-stack { gap:var(--section-gap-standard) }
+:is(.amos-time, .amos-v133) .page-stack > .section-header { margin-block-end: 0; }
+:is(.amos-time, .amos-v133) .site-footer { padding-block-start:56px }
+:is(.amos-time, .amos-v133) .footer-quote { margin-block-start:0 }
 @media (width < 768px) {
-  .amos-time .site-footer { padding-block-start:40px }
+  :is(.amos-time, .amos-v133) .site-footer { padding-block-start:40px }
 }
 
 @scope ([data-component="PageHeroBanner"], [data-component="MediaCarouselCard"]) {
@@ -22,8 +23,8 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
 }
 
 /* page-hero-banner.html · v1.3.3 */
-@scope (.amos-time) {
-  .shell { width:min(calc(100% - 3rem), 76rem); margin-inline:auto }
+@scope (:is(.amos-time, .amos-v133)) {
+  .shell { width:min(calc(100% - 2 * var(--gutter)), var(--measure)); margin-inline:auto }
   .icon-library { position:absolute; inline-size:0; block-size:0; overflow:hidden }
   .group { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
   .action {padding-inline:.68rem }
@@ -51,6 +52,7 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
   .action.store > svg {width:1.3rem; height:1.3rem }
   .action .label {white-space:nowrap }
   .primary,.store {--ink:var(--white); --line:color-mix(in srgb,var(--fill) 85%,var(--text)) }
+  .primary:is(.is-hover,.live:hover:not(:disabled):not(.is-copied)) { --ink:var(--on-button-hover) }
   .primary {--fill:var(--button); --hover:var(--button-hover); --active:color-mix(in srgb,var(--button) 76%,var(--black)) }
   .store {--fill:var(--app); --hover:var(--app-hover); --active:var(--app-active); --ring:var(--app-focus) }
   .secondary {--ink:var(--accent) }
@@ -83,6 +85,9 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
   .hero-media { min-width:0; aspect-ratio:16/10; border-radius:var(--radius-card) }
   .product-media .image-lightbox-trigger {
     padding:clamp(.8rem, 2vw, 1.75rem);
+  }
+  @media (width < 640px) {
+    .hero, .product-media .image-lightbox-trigger { padding:var(--card-padding) }
   }
   .product-media img { object-fit:contain }
   .app-mark img { display:block; width:44px; height:44px; border-radius:var(--radius-control) }
@@ -229,7 +234,7 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
 }
 
 /* media-carousel-card.html · v1.3.3 */
-@scope (.amos-time) {
+@scope (:is(.amos-time, .amos-v133)) {
   .image-lightbox-trigger img { display:block; width:100%; height:100%; border-radius:inherit }
   .card-section,.card-grid,.split-copy,.tile-copy { min-width:0 }
   .card-section :is(h2,h3)[id] { scroll-margin-block-start:1.5rem }
@@ -356,6 +361,10 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
   }
   @media (width >= 768px) {
     .two-column,.three-column { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .media-split:has(> .split-media:first-child) { grid-template-columns:minmax(0,340px) minmax(0,1fr) }
+  }
+  @media (width >= 1024px) {
+    .three-column { grid-template-columns:repeat(3,minmax(0,1fr)) }
   }
   @media (width < 768px) {
     .media-split { grid-template-columns:minmax(0,1fr); gap:1rem }
@@ -386,7 +395,7 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
 }
 
 /* text-info-card.html · v1.3.3 */
-@scope (.amos-time) {
+@scope (:is(.amos-time, .amos-v133)) {
   .content-card .heading-copy { min-height:26px }
   .content-card {
     min-width:0;
@@ -431,7 +440,7 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
 }
 
 /* section-header.html · v1.3.3 */
-@scope (.amos-time) {
+@scope (:is(.amos-time, .amos-v133)) {
   .section-header {margin-block-end:.9375rem }
   .section-header__eyebrow {
     margin-block-end:.375rem;
@@ -481,7 +490,7 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
 }
 
 /* detail-accordion.html · v1.3.3 */
-@scope (.amos-time) {
+@scope (:is(.amos-time, .amos-v133)) {
   button:focus-visible { outline:2px solid var(--focus); outline-offset:2px }
   .card-title { font-size:var(--fs-card-title); font-weight:var(--fw-card-title); line-height:var(--lh-card-title) }
   .card-body,.store-facts { font-size:var(--fs-card-body); font-weight:var(--fw-card-body); line-height:var(--lh-card-body); overflow-wrap:anywhere }
@@ -500,12 +509,17 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
   .accordion-trigger[aria-expanded=true] svg { rotate:180deg }
   .accordion-panel { padding:12px var(--pad) 16px; }
   .answer { max-inline-size:68ch }
+  .store-facts { display:grid; gap:12px; max-inline-size:78ch }
+  .store-facts > div { display:grid; grid-template-columns:5em minmax(0,1fr); gap:8px 12px; align-items:start; }
+  .store-facts dt { font-weight:var(--fw-meta-label) }
+  .store-facts dd { color:var(--muted) }
   @container preview (width >= 640px) {
     .accordion-trigger:has(.accordion-meta) { grid-template-columns:minmax(0,1fr) auto auto }
   }
   @container preview (width < 640px) {
     .accordion-meta { grid-column:1; grid-row:2 }
     .accordion-trigger:has(.accordion-meta) svg { grid-row:1 / 3 }
+    .store-facts > div { grid-template-columns:minmax(0,1fr); gap:var(--card-title-gap) }
   }
 
   .accordion-list { --pad:var(--pad-standard); }
@@ -545,7 +559,7 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
 }
 
 /* site-hud-toast.html · v1.3.3 */
-@scope (.amos-time) {
+@scope (:is(.amos-time, .amos-v133)) {
   .hud-pill {
     --hud-bg:var(--hud-info);
     display:inline-flex;
@@ -615,8 +629,146 @@ html:has(.amos-time .image-lightbox[open]) { overflow:hidden; overscroll-behavio
 }
 
 @media (prefers-reduced-motion:reduce) {
-  @scope (.amos-time) {
+  @scope (:is(.amos-time, .amos-v133)) {
     .live,.site-hud .hud-pill,.site-hud[data-open] .hud-pill,.site-hud[data-open][data-replacing] .hud-pill {transition:none}
     .site-hud .hud-pill {transform:none}
   }
+}
+
+/* AK23 compositions using the v1.3.3 component slots. */
+@scope (.gym-page.amos-v133) {
+  .hero { align-items:start }
+  .hero-copy { display:flex; flex-direction:column; align-self:stretch; align-items:flex-start }
+  .brand-lockup-row { width:clamp(5.25rem, 7.2vw, 6.5rem) }
+  .hero-copy > :has(+ .group) { margin-block-end:.75rem }
+  .hero .group { margin-block-start:auto }
+  .hero-media.photo { position:relative; align-self:start; aspect-ratio:auto }
+  .photo :is(.image-lightbox-trigger, img) { height:auto }
+  .photo img { object-fit:contain }
+  .photo figcaption {
+    position:absolute;
+    inset:auto .75rem .75rem auto;
+    padding:.2rem .55rem;
+    border-radius:var(--radius-pill);
+    background:var(--hud-bg);
+    color:var(--hud-text);
+    font:var(--fw-meta-label) var(--fs-meta-label)/var(--lh-meta-label) var(--type-family);
+    pointer-events:none;
+  }
+  .copy-face { display:grid; justify-items:center }
+  .copy-face > span { grid-area:1/1; display:flex; align-items:center; justify-content:center; gap:.375rem }
+  .copy-face .copied-face, .is-copied .idle-face { visibility:hidden }
+  .is-copied .copied-face { visibility:visible }
+  .entry-card { display:grid; grid-template-rows:auto 1fr auto }
+  .entry-heading { margin-block-end:var(--card-title-gap) }
+  .entry-heading .section-header__eyebrow { color:var(--muted) }
+  :is(.steps, .guide-topics, .levels) { list-style:none; padding:0 }
+  :is(.steps, .guide-topics) > li > .content-card { height:100% }
+  .metric-key { color:var(--muted); margin-inline-end:.4em }
+  .type-metric {
+    font:var(--fw-metric-value) var(--fs-metric-value)/var(--lh-metric-value) var(--type-family);
+    font-variant-numeric:tabular-nums;
+  }
+
+  #science .section-header--with-status { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center }
+  #science .section-header__subtitle { grid-column:1 / -1 }
+  .science-card + .levels, .store-card + .media-gallery { margin-block-start:var(--card-gap) }
+  .science-dimensions { margin-block:var(--card-gap) }
+  .science-dimensions > div { padding:var(--card-padding); border-radius:var(--radius-control); background:var(--wash) }
+  .science-dimensions dt strong { color:var(--accent) }
+  .science-dimensions dd { margin-inline-start:0; color:var(--muted) }
+
+  .accordion-meta, figcaption { font:var(--fw-meta-label) var(--fs-meta-label)/var(--lh-meta-label) var(--type-family) }
+  .accordion-meta, :is(.guide-card, .media-gallery) figcaption { color:var(--muted) }
+  .accordion-trigger { cursor:pointer }
+  .store-facts dd { margin:0 }
+  .store-facts + .panel-actions { margin-block-start:var(--card-gap) }
+  .visually-hidden { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+  @media (width >= 640px) {
+    .accordion-trigger:has(.accordion-meta) { grid-template-columns:minmax(0,1fr) auto auto }
+  }
+  @media (width < 640px) {
+    .accordion-meta { grid-column:1; grid-row:2 }
+    .accordion-trigger:has(.accordion-meta) svg { grid-row:1 / 3 }
+    .store-facts > div { grid-template-columns:minmax(0,1fr); gap:var(--card-title-gap) }
+  }
+
+  /* #5B GalleryGrid, with the original captions below the square image controls. */
+  .gallery-grid {
+    --gallery-gap:var(--grid-gap);
+    --gallery-four-column-width:calc((100% - 3 * var(--gallery-gap)) / 4);
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,max(200px,var(--gallery-four-column-width))),1fr));
+    gap:var(--gallery-gap);
+    max-width:1156px;
+    margin:var(--card-gap) auto 0;
+  }
+  .gallery-grid > .swipe-slide { min-width:0 }
+  .gallery-grid .image-lightbox-trigger {
+    aspect-ratio:1;
+    height:auto;
+    border:1px solid var(--border);
+    border-radius:var(--radius-control);
+    background:var(--canvas);
+  }
+  .gallery-grid img { position:absolute; inset:0; object-fit:contain }
+  .gallery-grid figcaption { padding-block-start:.375rem }
+
+  #guide { container:gym-guide / inline-size }
+  .guide-card { grid-template-columns:minmax(0,1fr); gap:var(--card-gap); align-items:start }
+  .guide-card figure { text-align:center }
+  .guide-card figcaption { margin-block-start:.5rem }
+  .guide-card .carousel-stage { aspect-ratio:auto; block-size:auto; width:min(100%,13rem); margin-inline:auto }
+  .guide-card .carousel-stage :is(.image-lightbox-trigger, img) { height:auto }
+  .guide-content { gap:var(--card-gap) }
+  .guide-topics {
+    --guide-min-column:max(11rem, (100% - var(--card-gap)) / 2);
+    grid-template-columns:repeat(auto-fit, minmax(min(100%, var(--guide-min-column)), 1fr));
+    overflow-wrap:anywhere;
+  }
+  .guide-topics .content-card { background:var(--canvas) }
+  /* Keep the library's 15px default and preserve the guide's root text zoom. */
+  .guide-topics .card-copy { font-size:calc(var(--fs-inline-expand-link) / 16px * 1rem) }
+  @container gym-guide (width >= 42rem) {
+    .guide-card:has(> .split-media:first-child) { grid-template-columns:minmax(0,13rem) minmax(0,1fr) }
+  }
+  @media (width >= 1024px) {
+    .guide-topics { --guide-min-column:max(11rem, (100% - 2 * var(--card-gap)) / 3) }
+  }
+  @media (width < 1024px) {
+    .hero .group {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8rem,(100% - 10px) / 2)),1fr));
+      width:100%;
+    }
+    .hero .action { min-width:0; padding-inline:.65rem }
+  }
+  @media (width <= 360px) {
+    .hero .group { grid-template-columns:minmax(0,1fr) }
+  }
+}
+
+/* #9 FormGroup. The native input and select rules live in site.css. */
+@scope (.assessment-page.amos-v133) {
+  .dimension-card {
+    min-inline-size:0;
+    margin:0;
+    padding:var(--card-padding);
+    border-radius:var(--radius-card);
+  }
+  .dimension-card legend {
+    padding-inline:.3rem;
+    font:var(--fw-card-title) var(--fs-card-title)/var(--lh-card-title) var(--type-family);
+  }
+  .assessment-intro h1 { margin-block-start:0 }
+}
+
+/* Markdown reading layout uses the shared TextInfoCard surface. */
+@scope (.article-page.amos-v133) {
+  .article-shell { width:min(100% - 2 * var(--gutter), 56rem) }
+  .prose { padding:clamp(1rem, 5vw, 3.5rem) }
+  @media (width < 640px) {
+    .prose { padding:var(--card-padding) }
+  }
+  .prose h1 { margin-block-start:0 }
 }

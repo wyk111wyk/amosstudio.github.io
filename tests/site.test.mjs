@@ -68,6 +68,12 @@ test('every generated public page renders the shared footer and the authorizatio
 test('the homepage and console have no brand, and every app page has its own brand', () => {
   const gymPages = hardHtmlPaths.filter(path => path.startsWith('amosgym/') || path.startsWith('amosgym-'));
   assert.equal(gymPages.length, 11);
+  for (const path of gymPages) {
+    assert.match(html[path], /class="[^"]* amos-v133"/, path);
+    assert.match(html[path], /href="[^"]*\/css\/studio-v133\.css"/, path);
+    assert.doesNotMatch(html[path], /href="[^"]*\/css\/(?:tokens|content-cards)\.css"/, path);
+    assert.match(html[path], /data-component="SiteHudToast"/, path);
+  }
   const expected = {
     'index.html': [],
     'amosconsole/index.html': [],
@@ -192,7 +198,7 @@ test('AK23 has a valid ExerciseGym JSON-LD and nine complete FAQ answers', async
   assert.equal(data.openingHoursSpecification.closes, '22:00');
   assert.equal(data.image.length, 9);
   for (const url of data.image) assert(await checkReference(path, url));
-  const answers = [...body.matchAll(/<details class="card">\s*<summary>([^<]+)<\/summary>\s*<p>([^<]+)<\/p>/g)];
+  const answers = [...body.matchAll(/id="gym-faq-\d+-panel" data-slot="panel" hidden>/g)];
   assert.equal(answers.length, 9);
   assert.doesNotMatch(body, /{{\w+}}/);
   for (const marker of ['L1', 'L6', 'id6443551105', '路边免费划线停车位',
@@ -200,7 +206,10 @@ test('AK23 has a valid ExerciseGym JSON-LD and nine complete FAQ answers', async
     assert(body.includes(marker), marker);
   }
   assert.doesNotMatch(body, /id="pricing"|¥\d|class="copy-status"/);
-  assert.match(body, /<details class="card store-card" data-full-row>/);
+  assert.match(body, /class="accordion-list store-card" data-component="DetailAccordion" data-variant="key-value" data-full-row/);
+  assert.match(body, /data-component="PageHeroBanner"[^>]*data-full-row/);
+  assert.equal([...body.matchAll(/data-component="SectionHeader"/g)].length, 6);
+  assert.match(body, /data-component="GalleryGrid" data-grid="store-gallery"/);
 });
 
 test('homepage app names, order, icons, descriptions and hard links match the pre-rebuild list', () => {
@@ -243,7 +252,7 @@ test('assessment code loads only on the self-assessment page and promotional pag
   }
   assert.match(html[assessmentPath], /纯浏览器本地计算，不上传或保存任何个人身体数据/);
   assert.match(html[assessmentPath], /《小白健身指南》（封面印制为初版书名《小白训练指南》）/);
-  assert.match(html['amosgym/amosgym.html'], /<section id="guide">[\s\S]*<h2>小白健身指南<\/h2>[\s\S]*封面印制为初版书名《小白训练指南》/);
+  assert.match(html['amosgym/amosgym.html'], /<section id="guide" aria-labelledby="guide-title">[\s\S]*<h2 id="guide-title">小白健身指南<\/h2>[\s\S]*封面印制为初版书名《小白训练指南》/);
   assert.equal([...html['amospoem.html'].matchAll(/class="card app-feature split-feature/g)].length, 9);
   assert.match(html['amoschat.html'], /gallery-showcase/);
   assert.match(html['simple-amosvoice.html'], /gallery-showcase/);
@@ -253,6 +262,7 @@ test('assessment code loads only on the self-assessment page and promotional pag
 test('every assessment select shares the scoped arrow control and padding token', async () => {
   const assessment = html[assessmentPath];
   const css = await readFile(join(dist, 'css/site.css'), 'utf8');
+  assert.equal([...assessment.matchAll(/<fieldset class="card dimension-card" data-component="FormGroup"/g)].length, 6);
   assert.equal([...assessment.matchAll(/<select\b/g)].length, 10);
   assert.equal([...assessment.matchAll(/<span class="select-wrap">\s*<select\b/g)].length, 10);
   assert.equal([...assessment.matchAll(/class="assessment-field select-field[^"]*"/g)].length, 10);
@@ -333,7 +343,7 @@ test('AK23 transfer and expiry terms qualify eligibility in the agreement and gy
   const gym = html['amosgym/amosgym.html'];
   const transfers = [
     ...[...member.matchAll(/<li>[^<]*通过系统整卡转让[^<]*<\/li>/g)].map(([clause]) => clause),
-    gym.match(/<summary>次卡什么时候冻结？可以转让吗？<\/summary>\s*<p>([^<]+)<\/p>/)?.[1],
+    gym.match(/<span class="accordion-title">次卡什么时候冻结？可以转让吗？<\/span>[\s\S]*?<p class="card-body answer" data-slot="answer">([^<]+)<\/p>/)?.[1],
   ];
   assert.equal(transfers.length, 3, 'Expected both agreement clauses and the FAQ answer');
   for (const clause of transfers) {
@@ -352,7 +362,7 @@ test('AK23 transfer and expiry terms qualify eligibility in the agreement and gy
 
 test('AK23 agreement, behavior rules and FAQ agree on age boundaries for verification', () => {
   const gym = html['amosgym/amosgym.html'];
-  const faqAnswer = gym.match(/<summary>第一次到店怎样实名认证、录入人脸和绑定门店？<\/summary>\s*<p>([^<]+)<\/p>/)?.[1];
+  const faqAnswer = gym.match(/<span class="accordion-title">第一次到店怎样实名认证、录入人脸和绑定门店？<\/span>[\s\S]*?<p class="card-body answer" data-slot="answer">([^<]+)<\/p>/)?.[1];
   const behavior = html['amosgym-actiondeal.html'];
   for (const body of [html['amosgym-memberdeal.html'], behavior, faqAnswer]) {
     assert.match(body, /16 至 60 周岁（含）持中国大陆居民身份证的会员，可通过线上身份证二要素（姓名、身份证号码）核验/);

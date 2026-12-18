@@ -1,6 +1,6 @@
-import { blogUrl, escapeHtml, image, textWithBreaks } from '../components/html.mjs';
-import { sectionHeader } from '../components/section-header.mjs';
+import { blogUrl, escapeHtml, image } from '../components/html.mjs';
 import { quoteBlock } from '../components/quote-block.mjs';
+import { actionButtonGroup, sectionHeading } from '../components/studio-v133.mjs';
 
 const amosCar = 'https://amosstudio.com.cn/amoscar/amoscar.html';
 const amosTime = './amostime/amostime.html';
@@ -102,26 +102,26 @@ export function homePage() {
     <h1 id="home-title"><span>用App解决生活中的</span><strong>『小问题』</strong></h1>
     <p>从时间管理到车辆操控，从工作学习到家人交往，生活中有许多小事，在科技蓬勃发展的如今却并没有因此而变得更便捷。大公司和雄心勃勃的创业者们用复杂的商业模型计算着下一片蓝海，但我们却只希望用科技去解决生活中的『小问题』。<br>让重复的行为更便捷一些，让手中的设备更智能一些，让每一天都更加舒心一些。</p>
   </section>
-  <div class="home-shell">
-    <div class="actions home-actions" id="bloc-2" data-toolbar>
-      <a class="button button-primary" href="#applist-title" data-primary>查看所有应用</a>
-      <a class="button" href="${blogUrl}">Blog 日志</a>
-    </div>
-    <section id="platform" class="home-platform">
-      ${sectionHeader('专注于Apple全平台', { subtitle: '可以让我们充分利用多个设备的最新软硬件特性' })}
+  <div class="home-shell page-stack">
+    ${actionButtonGroup([
+      { href: '#applist-title', label: '查看所有应用', primary: true },
+      { href: blogUrl, label: 'Blog 日志' },
+    ], '工作室入口', { toolbarId: 'bloc-2' })}
+    <section id="platform" class="home-platform card-section" aria-labelledby="platform-title">
+      ${sectionHeading('专注于Apple全平台', 'platform-title', { subtitle: '可以让我们充分利用多个设备的最新软硬件特性' })}
       <div class="grid home-devices" data-grid="platform">
         ${platforms.map(([title, file, alt, width, height]) => `<article>
           ${image('./', file, alt, { width, height })}<h3>${title}</h3>
         </article>`).join('')}
       </div>
     </section>
-    <section id="feature" class="home-features">
-      ${sectionHeader('支持最新的特性', { subtitle: '应用会根据类型支持尽可能多的系统级基础功能，就像原生的应用' })}
+    <section id="feature" class="home-features card-section" aria-labelledby="feature-title">
+      ${sectionHeading('支持最新的特性', 'feature-title', { subtitle: '应用会根据类型支持尽可能多的系统级基础功能，就像原生的应用' })}
       <div class="grid home-feature-columns" data-grid="home-features">
         ${features.map((column, index) => `<div class="home-feature-column">${column.map(item => featureItem(item, index === 0)).join('')}</div>`).join('')}
       </div>
     </section>
-    <section id="design" class="home-design">
+    <section id="design" class="home-design card-section">
       ${image('./', 'iOS-Hero.webp', 'iOS Hero', { width: 648, height: 359 })}
       <div>
         ${image('./', 'design.webp', 'design', { width: 360, height: 87 })}
@@ -133,13 +133,10 @@ export function homePage() {
         </ul>
       </div>
     </section>
-    <section id="app-lists" aria-labelledby="applist-title">
+    <section id="app-lists" class="card-section page-stack" aria-labelledby="applist-title">
       <h2 id="applist-title">AmosStudio 应用列表</h2>
-      ${groups.map((group, index) => `<section class="app-group" aria-labelledby="app-group-${index}">
-        <header class="section-header">
-          <h3 id="app-group-${index}">${group.title}</h3>
-          <p>${textWithBreaks(group.intro)}</p>
-        </header>
+      ${groups.map((group, index) => `<section class="app-group card-section" aria-labelledby="app-group-${index}">
+        ${sectionHeading(group.title, `app-group-${index}`, { subtitle: group.intro, nested: true })}
         <div class="grid home-apps" data-grid="apps">${group.apps.map(appCard).join('')}</div>
       </section>`).join('')}
     </section>

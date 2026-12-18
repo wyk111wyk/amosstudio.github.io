@@ -4,14 +4,22 @@ const svg = body => `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 2
 const stroke = (path, width = 2) => `<path d="${path}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const chevron = stroke('m6 9 6 6 6-6');
 
-export function actionButtonGroup(links, label) {
-  return `<div class="group action-group" data-component="ActionButtonGroup" role="group" aria-label="${escapeHtml(label)}">
-    ${links.map(({ href, label, primary }) => `<a class="action live ${primary ? 'primary' : 'secondary'}" href="${escapeHtml(href)}"${primary ? ' data-primary' : ''}><span class="label">${escapeHtml(label)}</span></a>`).join('')}
+export function actionGroup(markup, label, { toolbarId } = {}) {
+  return `<div class="group action-group" data-component="ActionButtonGroup" role="group" aria-label="${escapeHtml(label)}"${toolbarId ? ` id="${escapeHtml(toolbarId)}" data-toolbar` : ''}>
+    ${markup}
   </div>`;
 }
 
-function imageTrigger(prefix, media, label, eager = false) {
-  return `<button class="image-lightbox-trigger" type="button" aria-haspopup="dialog" aria-label="${escapeHtml(label)}">
+export function actionLink({ href, label, primary, store }) {
+  return `<a class="action live ${store ? 'store' : primary ? 'primary' : 'secondary'}" href="${escapeHtml(href)}"${primary ? ' data-primary' : ''}><span class="label">${escapeHtml(label)}</span></a>`;
+}
+
+export function actionButtonGroup(links, label, options) {
+  return actionGroup(links.map(actionLink).join(''), label, options);
+}
+
+export function imageTrigger(prefix, media, label, eager = false, gallery) {
+  return `<button class="image-lightbox-trigger" type="button" aria-haspopup="dialog" aria-label="${escapeHtml(label)}"${gallery ? ` data-lightbox-gallery="${escapeHtml(gallery)}"` : ''}>
     ${image(prefix, media.file, media.alt, { ...media, eager })}
     <span class="image-lightbox-trigger__badge" aria-hidden="true">${svg(stroke('M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5'))}</span>
   </button>`;
@@ -46,8 +54,9 @@ export function productHero(app, prefix) {
   </article>`;
 }
 
-export function sectionHeading(title, id) {
-  return `<header class="section-header" data-component="SectionHeader"><h2 id="${id}">${escapeHtml(title)}</h2></header>`;
+export function sectionHeading(title, id, { subtitle, action, nested = false } = {}) {
+  const heading = nested ? 'h3' : 'h2';
+  return `<header class="section-header${action ? ' section-header--with-status' : ''}" data-component="SectionHeader"><${heading} id="${id}">${escapeHtml(title)}</${heading}>${action ?? ''}${subtitle ? `<p class="section-header__subtitle">${textWithBreaks(subtitle)}</p>` : ''}</header>`;
 }
 
 export function cardCopy(id, items, subtitle) {
@@ -81,7 +90,7 @@ export function textCard({ id, title, copy, variant }) {
   const fullRow = variant === 'full-row-note';
   return `<article class="content-card ${fullRow ? 'note-card' : 'short-card'}" id="${id}" data-component="TextInfoCard" data-variant="${variant}" aria-labelledby="${id}-title"${fullRow ? ' data-full-row' : ''}>
     <div class="heading-row"><h3 id="${id}-title">${escapeHtml(title)}</h3></div>
-    <div class="media-copy">${copy}</div>
+    ${fullRow ? `<div class="media-copy">${copy}</div>` : copy}
   </article>`;
 }
 
@@ -103,12 +112,34 @@ export function faqAccordion(questions, idPrefix = 'time-faq') {
   </div>`;
 }
 
-export function imageLightbox(prefix, defaultImage) {
+export function storeAccordion({ title, summary, address, hours, contact, action }) {
+  return `<div class="accordion-list store-card" data-component="DetailAccordion" data-variant="key-value" data-full-row>
+    <div class="accordion" data-slot="store">
+      <h3 class="accordion-heading">
+        <button class="accordion-trigger card-title" type="button" id="store-trigger" data-slot="trigger" aria-expanded="false" aria-controls="store-panel" aria-describedby="store-summary">
+          <span class="accordion-title">${escapeHtml(title)}</span><span class="meta-label accordion-meta" aria-hidden="true">${escapeHtml(summary)}</span>${svg(chevron)}
+        </button>
+      </h3>
+      <span class="visually-hidden" id="store-summary">${escapeHtml(summary)}</span>
+      <div class="accordion-panel" id="store-panel" data-slot="panel" role="region" aria-labelledby="store-trigger" hidden>
+        <dl class="store-facts" data-slot="facts">
+          <div data-slot="address"><dt>门店地址</dt><dd>${escapeHtml(address)}</dd></div>
+          <div data-slot="hours"><dt>营业时间</dt><dd class="numeric">${escapeHtml(hours)}</dd></div>
+          <div data-slot="contact"><dt>联系客服</dt><dd>${escapeHtml(contact)}</dd></div>
+        </dl>
+        <div class="panel-actions" data-slot="actions">${action}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+export function imageLightbox(prefix, defaultImage, { gallery = false } = {}) {
+  const arrow = (direction, step, label, path) => `<button class="image-lightbox__button image-lightbox__${direction}" type="button" data-step="${step}" aria-label="${label}" hidden>${svg(stroke(path))}</button>`;
   return `<dialog class="image-lightbox" data-component="ImageLightbox" aria-label="图片预览" data-single>
     <button class="image-lightbox__button image-lightbox__close" type="button" aria-label="关闭图片预览">${svg(stroke('m6 6 12 12M18 6 6 18'))}</button>
     <div class="image-lightbox__stage"><img class="image-lightbox__image" src="${asset(prefix, defaultImage.file)}" alt="" draggable="false"></div>
-    <div class="image-lightbox__footer">
-      <div class="image-lightbox__status" role="status" aria-live="polite" aria-atomic="true"><p class="image-lightbox__caption"></p></div>
+    <div class="image-lightbox__footer">${gallery ? '\n      ' + arrow('previous', -1, '上一张', 'm15 6-6 6 6 6') : ''}
+      <div class="image-lightbox__status" role="status" aria-live="polite" aria-atomic="true">${gallery ? '<span class="image-lightbox__count"></span>' : ''}<p class="image-lightbox__caption"></p></div>${gallery ? '\n      ' + arrow('next', 1, '下一张', 'm9 6 6 6-6 6') : ''}
     </div>
   </dialog>`;
 }

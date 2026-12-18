@@ -1,3 +1,4 @@
+import { actionButtonGroup, actionGroup, actionLink, sectionHeading } from '../components/studio-v133.mjs';
 import { dimensions, tracks } from '../assessment-engine.mjs';
 
 function number(name, label, min, max, { step = 'any', required = false } = {}) {
@@ -18,7 +19,7 @@ function rating(name, label, descriptions = ['尚未建立', '刚起步', '已�
 }
 
 function dimension(index, fields, instructions = '') {
-  return `<fieldset class="card dimension-card">
+  return `<fieldset class="card dimension-card" data-component="FormGroup">
     <legend>D${index + 1} ${dimensions[index]}</legend>
     ${instructions ? `<p class="muted">${instructions}</p>` : ''}
     <div class="assessment-fields">${fields}</div>
@@ -29,15 +30,15 @@ const movement = ['尚不能完成', '需要辅助', '可控制地完成', '全�
 
 export function assessmentPage() {
   return `<div class="shell page-stack assessment-stack">
-    <section class="card assessment-intro" data-full-row>
+    <section class="content-card assessment-intro" data-full-row>
       <p class="eyebrow">AK23 科学训练</p>
       <h1>L1–L6 科学训练自测</h1>
       <p class="lead">从六个维度了解自己的训练起点，再决定下一步练什么。</p>
       <p>纯浏览器本地计算，不上传或保存任何个人身体数据。可使用已有记录，选填项可留空。</p>
-      <div class="actions"><a class="button" href="./amosgym.html#science">返回科学训练指南</a></div>
+      ${actionButtonGroup([{ href: './amosgym.html#science', label: '返回科学训练指南' }], '返回科学训练指南')}
     </section>
     <form id="assessment-form" autocomplete="off">
-      <section class="card assessment-step" data-full-row>
+      <section class="content-card assessment-step" data-full-row>
         <h2>第 1 步 · 基本信息与目标轨道</h2>
         <div class="assessment-fields profile-fields">
           <label class="assessment-field select-field">性别
@@ -73,11 +74,10 @@ export function assessmentPage() {
       </section>
 
       <section aria-labelledby="dimensions-title">
-        <div class="section-header">
-          <h2 id="dimensions-title">第 2 步 · 六维实测或自评</h2>
-          <p class="muted">优先填写已有记录。没有数据时可选快速自评，留空会使用算法的参考分。</p>
-        </div>
-        <div class="grid" data-grid="assessment-dimensions">
+        ${sectionHeading('第 2 步 · 六维实测或自评', 'dimensions-title', {
+          subtitle: '优先填写已有记录。没有数据时可选快速自评，留空会使用算法的参考分。',
+        })}
+        <div class="card-grid two-column" data-grid="assessment-dimensions">
           ${dimension(0, '<p id="assessment-body-note">自动使用上方腰围、身高与体脂记录。</p>', '形体塑形未列入主辅修时，D1 权重不超过 10%，且体成分不会单独卡级。')}
           ${dimension(1, `
             <div class="assessment-fields" id="barbell-inputs">
@@ -120,16 +120,14 @@ export function assessmentPage() {
         </div>
       </section>
 
-      <section class="card assessment-step" data-full-row>
+      <section class="content-card assessment-step" data-full-row>
         <h2>第 3 步 · 生成评估报告</h2>
-        <div class="actions" data-toolbar>
-          <button class="button button-primary" type="submit" data-primary disabled>生成评估报告</button>
-        </div>
+        ${actionGroup('<button class="action live primary" type="submit" data-primary disabled><span class="label">生成评估报告</span></button>', '生成评估报告')}
         <p id="assessment-invalid" role="status" hidden>请检查输入。修正后将自动更新评估报告。</p>
         <noscript><p>开启浏览器 JavaScript 后即可在本地计算。</p></noscript>
       </section>
     </form>
-    <section class="card assessment-step numeric" id="assessment-report" aria-labelledby="report-title" data-full-row hidden>
+    <section class="content-card assessment-step numeric" id="assessment-report" aria-labelledby="report-title" data-full-row hidden>
       <h2 id="report-title" tabindex="-1">评估报告</h2>
       <p id="report-baseline" hidden><strong>6 维均未填写实测或自评，当前仅为起始基线估算。请补充训练或运动记录后复测。</strong></p>
       <div class="assessment-result"><strong id="report-level"></strong><p>综合加权分 <strong id="report-score"></strong></p></div>
@@ -140,11 +138,11 @@ export function assessmentPage() {
       <h3>推荐阅读《小白健身指南》（封面印制为初版书名《小白训练指南》）</h3>
       <p id="report-reading"></p>
       <p>打开「AK23运动馆」微信小程序或 iOS App，成为会员后免费解锁完整指南，并可查看自己的训练记录。</p>
-      <div class="actions" data-toolbar>
-        <button type="button" class="button" id="assessment-retry">重新测算</button>
-        <button type="button" class="button button-primary" id="assessment-copy" data-primary disabled>复制评估摘要</button>
-        <a class="button" href="./amosgym.html#access">查看小程序与 App</a>
-      </div>
+      ${actionGroup(`
+        <button type="button" class="action live secondary" id="assessment-retry"><span class="label">重新测算</span></button>
+        <button type="button" class="action live primary" id="assessment-copy" data-primary disabled><span class="label">复制评估摘要</span></button>
+        ${actionLink({ href: './amosgym.html#access', label: '查看小程序与 App' })}
+      `, '评估报告操作')}
       <textarea id="assessment-manual-copy" class="numeric" aria-label="评估摘要，可手动复制" readonly hidden></textarea>
     </section>
   </div>`;

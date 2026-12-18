@@ -4,8 +4,8 @@ export function inspectGymResponsive() {
   const guide = document.querySelector('#guide .guide-card');
   const topics = guide.querySelector('.guide-topics');
   const cards = [...topics.children];
-  const heroBrand = document.querySelector('.gym-hero .ak23-brand');
-  const heroHeading = document.querySelector('.gym-hero h1');
+  const heroBrand = document.querySelector('.gym-stack > .hero .ak23-brand');
+  const heroHeading = document.querySelector('.gym-stack > .hero h1');
   const headerBrand = document.querySelector('.navbar .brand');
   const headingOffset = heroHeading.getBoundingClientRect().top - heroHeading.parentElement.getBoundingClientRect().top;
   const visible = element => element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible';
@@ -43,23 +43,23 @@ export function inspectGymResponsive() {
 
 export function inspectGymPositions() {
   const bounds = element => element?.getBoundingClientRect().toJSON() ?? null;
-  const copy = bounds(document.querySelector('.gym-hero-copy'));
-  const photo = bounds(document.querySelector('.gym-hero figure'));
-  const titleRow = document.querySelector('#science .section-title-row');
+  const copy = bounds(document.querySelector('.hero-copy'));
+  const photo = bounds(document.querySelector('.gym-stack > .hero figure'));
+  const titleRow = document.querySelector('#science .section-header--with-status');
   const row = bounds(titleRow);
   const title = bounds(titleRow?.querySelector('h2'));
-  const button = bounds(titleRow?.querySelector('a.button'));
+  const button = bounds(titleRow?.querySelector('a.action'));
   const science = bounds(document.querySelector('#science'));
   const entries = [...document.querySelectorAll('#access .entry-card')].map(card => {
     const heading = card.querySelector('.entry-heading');
     const style = getComputedStyle(card);
     const cardBounds = bounds(card);
     return {
-      logos: card.querySelectorAll('img, picture, .entry-heading svg, .button-store svg').length,
+      logos: card.querySelectorAll('img, picture, .entry-heading svg, .action.store svg').length,
       leftInset: cardBounds.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
       topInset: cardBounds.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop),
       heading: bounds(heading),
-      label: bounds(heading?.querySelector('.eyebrow')),
+      label: bounds(heading?.querySelector('.section-header__eyebrow')),
     };
   });
   const width = document.documentElement.clientWidth;
@@ -80,14 +80,14 @@ export function inspectGymPositions() {
 }
 
 export function inspectHeroAlignment() {
-  const hero = document.querySelector('.gym-hero');
-  const copy = document.querySelector('.gym-hero-copy');
-  const media = document.querySelector('.gym-hero figure');
+  const hero = document.querySelector('.gym-stack > .hero');
+  const copy = document.querySelector('.hero-copy');
+  const media = document.querySelector('.gym-stack > .hero figure');
   const image = media.querySelector('img');
-  const brand = document.querySelector('.gym-hero .ak23-brand');
-  const title = document.querySelector('.gym-hero h1');
-  const actions = document.querySelector('.gym-hero .actions');
-  const buttons = [...(actions?.querySelectorAll('.button') ?? [])];
+  const brand = document.querySelector('.gym-stack > .hero .ak23-brand');
+  const title = document.querySelector('.gym-stack > .hero h1');
+  const actions = document.querySelector('.gym-stack > .hero .action-group');
+  const buttons = [...(actions?.querySelectorAll('.action') ?? [])];
   const box = element => {
     if (!element) return null;
     const rect = element.getBoundingClientRect();
@@ -112,7 +112,7 @@ export function inspectHeroAlignment() {
   // Text must wrap inside its own container: no line may cross the content box, no clipping.
   const textIssues = [];
   for (const element of document.querySelectorAll(
-    '.gym-hero h1, .gym-hero .lead, .gym-hero .hero-subtitle, .gym-hero .hero-meta, .gym-hero .button')) {
+    '.gym-stack > .hero h1, .gym-stack > .hero .hero-lead, .gym-stack > .hero .hero-subtitle, .gym-stack > .hero .hero-meta, .gym-stack > .hero .action')) {
     const style = getComputedStyle(element);
     const rect = element.getBoundingClientRect();
     const left = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
@@ -201,6 +201,88 @@ export function inspectPage(spec) {
   check('renderedTheme', root.dataset.theme === spec.theme && getComputedStyle(root).colorScheme === spec.theme,
     `Incorrect rendered theme: ${root.dataset.theme}`);
 
+  const narrow = spec.width < 640;
+  const gutter = narrow ? 12 : 24;
+  const padding = narrow ? 8 : 16;
+  const rem = parseFloat(getComputedStyle(root).fontSize);
+  const headerSelector = 'header .shell';
+  const mainSelector = spec.home ? 'main .home-shell' : spec.article ? 'main .article-shell' : 'main .shell';
+  const close = (actual, expected) => Math.abs(actual - expected) <= 1;
+  const shellEdges = element => {
+    const { left, right } = element.getBoundingClientRect();
+    return [left, root.clientWidth - right];
+  };
+  const checkGutter = (name, selector, maxWidth) => {
+    const expected = Math.max(gutter, (root.clientWidth - maxWidth) / 2);
+    inspect(name, selector, element => {
+      const edges = shellEdges(element);
+      return edges.every(edge => close(edge, expected)) ? [] :
+        [`${selector}: expected ${expected}px on each side, got ${edges.join(' / ')}px`];
+    });
+  };
+  checkGutter('responsiveHeaderGutter', headerSelector, 76 * rem);
+  checkGutter('responsiveMainGutter', mainSelector, (spec.article ? 56 : 76) * rem);
+  if (!spec.article || root.clientWidth <= 56 * rem + 2 * gutter) {
+    const headers = targets(headerSelector);
+    const mains = targets(mainSelector);
+    const failures = headers.flatMap(header => mains.flatMap(main => {
+      const headerEdges = shellEdges(header);
+      const mainEdges = shellEdges(main);
+      return headerEdges.every((edge, index) => close(edge, mainEdges[index])) ? [] :
+        [`Header edges ${headerEdges.join(' / ')}px differ from main edges ${mainEdges.join(' / ')}px`];
+    }));
+    record('responsiveShellAlignment', headers.length * mains.length, failures);
+  }
+
+  const cardSelector = narrow
+    ? 'main :is(.content-card, .hero, .prose, .dimension-card, .app-card, .app-hero, .app-feature, .app-quote, .related-apps, .product-media .image-lightbox-trigger)'
+    : 'main :is(.content-card, .dimension-card, .app-card):not(.prose)';
+  if (narrow || (!spec.article && !spec.legacyApp) || targets(cardSelector).length) {
+    inspect('responsiveCardPadding', cardSelector, element => {
+      const { paddingLeft, paddingRight } = getComputedStyle(element);
+      return [paddingLeft, paddingRight].every(side => close(parseFloat(side), padding)) ? [] :
+        [`${element.className}: expected ${padding}px on each side, got ${paddingLeft} / ${paddingRight}`];
+    });
+  }
+
+  if (spec.sectionHeaders !== undefined) {
+    const stackGap = spec.width < 640 ? 28 : 32;
+    inspect('sectionStackGap', ':is(.amos-time, .amos-v133) main .page-stack', stack => {
+      const gap = parseFloat(getComputedStyle(stack).rowGap);
+      return gap === stackGap ? [] : [`Expected module gap ${stackGap}px, got ${gap}px`];
+    });
+
+    const headers = targets(':is(.amos-time, .amos-v133) main .section-header');
+    const hasContent = element => {
+      if (!visible(element) || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+      const mediaOrControl = 'img, svg, video, audio, canvas, iframe, input, select, textarea';
+      return element.innerText?.trim() || element.matches(mediaOrControl)
+        || [...element.querySelectorAll(mediaOrControl)].some(node =>
+          visible(node) && node.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+    };
+    const failures = [];
+    if (headers.length < spec.sectionHeaders) {
+      failures.push(`Expected at least ${spec.sectionHeaders} visible section headers, got ${headers.length}`);
+    }
+    for (const header of headers) {
+      const title = header.querySelector('h2, h3')?.textContent ?? header.textContent.trim();
+      let content = header.nextElementSibling;
+      while (content && !hasContent(content)) content = content.nextElementSibling;
+      if (!content) {
+        failures.push(`${title}: missing visible content after section header`);
+        continue;
+      }
+      const stack = header.closest('.page-stack');
+      const maximum = stack ? parseFloat(getComputedStyle(stack).rowGap) : NaN;
+      const gap = content.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+      const withinRange = gap >= 6 && gap <= maximum;
+      if (!withinRange || (spec.home && gap !== 15)) {
+        failures.push(`${title}: ${gap}px from header to content, expected ${spec.home ? '15px' : `6–${maximum}px`}`);
+      }
+    }
+    check('sectionHeaderGap', failures.length === 0, failures.join(' · '));
+  }
+
   function groupRows(elements) {
     const rows = [];
     for (const element of elements) {
@@ -265,6 +347,16 @@ export function inspectPage(spec) {
       const { width, height } = element.getBoundingClientRect();
       return width >= 32 && height >= 32 ? [] :
         [`SmallTouchTarget: ${element.textContent.trim()} is ${width}×${height}`];
+    });
+  }
+
+  if (spec.home) {
+    inspect('homepage action hit areas', '#bloc-2 .action', element => {
+      const { width, height } = element.getBoundingClientRect();
+      const font = getComputedStyle(element).fontSize;
+      const expectedFont = getComputedStyle(element).getPropertyValue('--fs-button-label').trim();
+      return width >= 44 && height >= 44 && font === expectedFont ? [] :
+        [`${element.textContent}: ${width}×${height}, font ${font}, expected at least 44×44 and ${expectedFont}`];
     });
   }
 

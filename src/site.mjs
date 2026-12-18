@@ -55,21 +55,30 @@ function copyWithSelection(text, trigger) {
 }
 
 const hud = document.querySelector('.site-hud');
-const hudMessage = hud.querySelector('span');
+const hudPill = hud.querySelector('.hud-pill');
+const hudIcon = hudPill?.querySelector('use');
+const hudMessage = hud.querySelector('.hud-message, span');
 let hudTimer;
 let latestCopy;
 
 function hideSiteHud() {
   clearTimeout(hudTimer);
   hud.hidden = true;
+  if (hudPill) hud.removeAttribute('data-open');
   hudMessage.textContent = '';
 }
 
 export function showSiteHud(message, { duration = 2400, kind = 'success' } = {}) {
   clearTimeout(hudTimer);
   hud.dataset.kind = kind;
-  hud.hidden = false;
+  if (hudPill) {
+    const pillKind = { success: 'success', notice: 'warn', warn: 'warn' }[kind] ?? 'info';
+    hudPill.dataset.kind = pillKind;
+    hudIcon.setAttribute('href', '#time-hud-' + pillKind);
+  }
   hudMessage.textContent = message;
+  hud.hidden = false;
+  if (hudPill) hud.setAttribute('data-open', '');
   hudTimer = setTimeout(hideSiteHud, duration);
 }
 

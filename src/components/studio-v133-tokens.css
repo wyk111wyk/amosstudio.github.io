@@ -233,6 +233,7 @@
   --accent: #f4b36c;
   --wash: #3f2d1b;
   --button-hover: #ba6402;
+  --on-button-hover: var(--black);
   --focus: var(--accent);
   --hud-info: #fcead2;
   --hud-brand-text: #3b1f00;
@@ -252,15 +253,10 @@
   --accent: #7ce8ee;
   --wash: #1b3e42;
   --button-hover: #05818a;
+  --on-button-hover: var(--black);
   --focus: var(--accent);
   --hud-info: #d9f7f8;
   --hud-brand-text: #0c2d30;
-}
-
-:root[data-theme="dark"]:is([data-brand="voice"], [data-brand="review"]) {
-  --on-button-hover: var(--black);
-  --focus: var(--accent);
-  --button-hover: #05818a;
 }
 
 @media (width < 640px) {

@@ -1,10 +1,6 @@
 import { escapeHtml, image, textWithBreaks } from '../components/html.mjs';
 import { faqList } from '../components/faq-list.mjs';
-import { pageHeroBanner } from '../components/page-hero-banner.mjs';
 import { sectionHeader } from '../components/section-header.mjs';
-import { mediaCarouselCard, mediaTileCard } from '../components/media-carousel-card.mjs';
-import { quoteBlock } from '../components/quote-block.mjs';
-import { textInfoCard } from '../components/text-info-card.mjs';
 
 function appImages(prefix, name, images, eager = false) {
   if (!images.length) return '';
@@ -43,67 +39,14 @@ function appIntroduction(paragraphs, emphasis) {
   }).join('');
 }
 
-function standardDetail(app, prefix, hero, introduction) {
-  const sections = app.sections.map(section => {
-    switch (section.component) {
-      case 'section-header':
-        return sectionHeader(section.title, { standard: true });
-      case 'media-carousel':
-        return mediaCarouselCard({
-          ...section,
-          prefix,
-          summary: textWithBreaks(section.text.find(item => item.type === 'paragraph')?.text ?? ''),
-          body: sectionCopy(section.text),
-          actions: appLinks(section.links),
-        });
-      case 'text-grid':
-        return `<section id="${section.id}">
-          ${sectionHeader(section.title, { standard: true })}
-          <div class="standard-detail-grid">
-            ${section.cards.map((card, index) => mediaTileCard({
-              id: `${section.id}-${index + 1}`,
-              title: card.title,
-              body: sectionCopy(card.text),
-              media: card.images.map(({ file, alt, width, height }) => image(prefix, file, alt, { width, height })).join(''),
-            })).join('')}
-          </div>
-        </section>`;
-      case 'faq':
-        return `<section id="${section.id}">
-          ${sectionHeader(section.title, { standard: true })}
-          ${faqList(section.questions, { standard: true })}
-        </section>`;
-      default:
-        throw new Error(`Unknown detail component: ${section.component}`);
-    }
-  });
-  return `<div class="shell page-stack app-presentation standard-detail">
-    ${hero}
-    ${introduction ? textInfoCard({
-      id: 'app-introduction',
-      variant: 'full-row-note',
-      body: introduction,
-    }) : ''}
-    <div class="standard-detail-sections" id="app-features">${sections.join('')}</div>
-  </div>`;
-}
-
 export function appPage(app, prefix, related) {
   const { hero } = app;
-  const product = hero.variant === 'product';
   const introduction = appIntroduction(hero.paragraphs, hero.emphasis);
   const actions = hero.links.length
     ? appLinks(hero.links, true)
-    : `<a class="button${product ? '' : ' button-primary'}" href="#app-features" data-primary>了解应用</a>`;
+    : `<a class="button button-primary" href="#app-features" data-primary>了解应用</a>`;
   const media = appImages(prefix, app.name, hero.images, true);
-  const heroContent = product ? pageHeroBanner({
-    variant: hero.variant,
-    media,
-    title: app.name,
-    subtitle: hero.tagline,
-    logo: hero.icon ? image(prefix, hero.icon.file, hero.icon.alt, { ...hero.icon, eager: true }) : '',
-    actions,
-  }) : `<section class="card app-hero" data-full-row>
+  const heroContent = `<section class="card app-hero" data-full-row>
       <div class="app-hero-copy">
         <h1>${escapeHtml(app.name)}</h1>
         <p class="lead">${escapeHtml(hero.tagline)}</p>
@@ -112,13 +55,10 @@ export function appPage(app, prefix, related) {
       </div>
       ${media}
     </section>`;
-  if (app.presentation === 'standard') return standardDetail(app, prefix, heroContent, introduction);
   let splitIndex = 0;
-  return `<div class="shell page-stack${product ? ' app-presentation' : ''}">
+  return `<div class="shell page-stack">
     ${heroContent}
-    ${introduction ? product
-      ? `<div class="app-introduction">${introduction}</div>`
-      : `<section class="app-introduction"><h2>关于${escapeHtml(app.name)}</h2>${introduction}</section>` : ''}
+    ${introduction ? `<section class="app-introduction"><h2>关于${escapeHtml(app.name)}</h2>${introduction}</section>` : ''}
     <div class="page-stack app-features" id="app-features">
       ${app.sections.map(section => {
         if (section.questions) return appFaq(section);
