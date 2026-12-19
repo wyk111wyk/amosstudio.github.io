@@ -60,7 +60,8 @@ class SwipeGalleryCard {
     for (const button of this.viewButtons) {
       button.addEventListener('click', () => this.setView(button.dataset.galleryView));
     }
-    this.setView('grid');
+    this.setView('swipe');
+    this.updateIndex();
   }
 
   setView(view) {

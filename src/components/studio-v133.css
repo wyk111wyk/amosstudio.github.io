@@ -357,7 +357,7 @@ html:has(:is(.amos-time, .amos-v133) .image-lightbox[open]) { overflow:hidden; o
     scrollbar-width:none;
     overscroll-behavior-x:contain;
     gap:0;
-    block-size:clamp(14rem,42vw,28rem);
+    block-size:clamp(22.5rem,58vw,30rem);
   }
   .swipe-track::-webkit-scrollbar { display:none }
   .swipe-slide {

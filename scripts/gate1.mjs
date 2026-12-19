@@ -54,6 +54,23 @@ const poemRoute = {
     ...Array.from({ length: 9 }, (_, index) => `#poem-feature-${index + 1}[data-variant="split"] .image-lightbox-trigger img`),
   ],
 };
+function showcaseRoute(path, brand, { sectionHeaders, icon, heroImage, galleryCount, required = [] }) {
+  return {
+    path, brand, sectionHeaders, icon, galleryCount, controls: studioControls,
+    grids: [`[data-grid="${brand}-introduction"]`],
+    toolbars: ['#header .action-group'],
+    primaryControl: '#header .action.primary',
+    required: [
+      '#header[data-component="PageHeroBanner"][data-variant="product"] h1',
+      `#header .product-media img[src$="/${heroImage}"]`,
+      '#header .action[href="#app-features"]',
+      ...[1, 2, 3].map(index => `#${brand}-introduction-${index}[data-component="TextInfoCard"][data-variant="grid-short"]`),
+      `#${brand}-gallery[data-component="SwipeGalleryCard"][data-variant="swipe-gallery"] .swipe-track img`,
+      ...required,
+    ],
+  };
+}
+
 const routes = [
   { path: '/', controls: studioControls, sectionHeaders: 5,
     required: ['.studio-hero picture img', '#applist-title', '[data-grid="apps"]',
@@ -114,13 +131,13 @@ const routes = [
     disclosureControls: '.accordion-trigger',
   },
   poemRoute,
-  ...Object.entries({
-    '/amoschat.html': 'chat',
-    '/simple-amosvoice.html': 'voice',
-  }).map(([path, brand]) => ({
-    path, brand, legacyApp: true, required: ['.app-hero h1', '.app-hero .app-media img', '.app-feature'],
-    toolbars: ['.app-hero .actions'],
-  })),
+  showcaseRoute('/amoschat.html', 'chat', {
+    sectionHeaders: 3, icon: 'AmosChat.webp', heroImage: 'AmosChat-bg.webp', galleryCount: 8,
+    required: ['#chat-structured-input[data-component="MediaCarouselCard"][data-variant="split"] img[src$="/AmosChat_1.webp"]'],
+  }),
+  showcaseRoute('/simple-amosvoice.html', 'voice', {
+    sectionHeaders: 2, icon: 'AmosVoice.webp', heroImage: 'AmosVoice-SS1.webp', galleryCount: 4,
+  }),
 ];
 assert.deepEqual(routes.map(({ path }) => path.endsWith('/') ? path + 'index.html' : path).map(path => path.slice(1)).sort(),
   [...hardHtmlPaths].sort(), 'Gate 1 must cover every public HTML page exactly once');
@@ -161,7 +178,6 @@ function specification(route, width, theme) {
   return {
     width, theme, grids: route.grids ?? [], controls: route.controls, disclosureControls: route.disclosureControls,
     sectionHeaders: route.sectionHeaders, home: route.path === '/', article: route.article ?? false,
-    legacyApp: route.legacyApp ?? false,
     toolbars: ['.nav-actions', ...(route.toolbars ?? [])],
     required: route.passthrough ? route.required : [
       'header .navbar', '.nav-menu summary', '.theme-toggle', 'main', 'footer', ...route.required,
@@ -191,7 +207,7 @@ async function inspectBrand(page, route, theme) {
     actual,
   }];
   if (theme === 'dark' && (brand === 'voice' || brand === 'review')) {
-    const button = page.locator(route.primaryControl ?? '.app-hero .button-primary').first();
+    const button = page.locator(route.primaryControl).first();
     await button.hover();
     const actual = await button.evaluate(element => {
       const style = getComputedStyle(element);
@@ -624,7 +640,103 @@ async function inspectControls(page, route, theme) {
   }
   if (route === assessmentRoute) checks.push(...await inspectAssessment(page));
   if (route === poemRoute) checks.push(...await inspectPoem(page));
+  if (route.galleryCount) checks.push(...await inspectShowcase(page, route));
   return checks;
+}
+
+async function inspectShowcase(page, route) {
+  const geometry = await page.evaluate(() => {
+    const stack = document.querySelector('main .page-stack');
+    const intro = stack.querySelector('#app-introduction .card-grid');
+    const headers = [...stack.querySelectorAll('.section-header')];
+    const gap = (before, after) => after.getBoundingClientRect().top - before.getBoundingClientRect().bottom;
+    return {
+      navLeft: document.querySelector('header .shell').getBoundingClientRect().left,
+      mainLeft: stack.getBoundingClientRect().left,
+      titleGaps: headers.map(header => gap(header, header.nextElementSibling)),
+      sectionGaps: [...stack.querySelectorAll(':scope > .card-section')]
+        .map(section => gap(section.previousElementSibling, section)),
+      cardGap: parseFloat(getComputedStyle(intro).gap),
+      columns: getComputedStyle(intro).gridTemplateColumns.split(' ').length,
+      cards: [...intro.children].map(card => ({
+        height: card.getBoundingClientRect().height,
+        padding: parseFloat(getComputedStyle(card).paddingLeft),
+      })),
+    };
+  });
+  const { width } = page.viewportSize();
+  const gutter = Math.max(width < 640 ? 12 : 24, (width - 1216) / 2);
+  const stackGap = width < 640 ? 28 : 32;
+  const columns = width < 768 ? 1 : width < 1024 ? 2 : 3;
+  const icon = page.locator(`#header .app-mark img[src$="/${route.icon}"]`);
+  const iconCount = await icon.count();
+  const iconVisible = await icon.isVisible();
+  const card = page.locator(`#${route.brand}-gallery`);
+  const grid = card.locator('.gallery-grid');
+  const gallery = card.locator('.swipe-gallery');
+  const track = gallery.locator('.swipe-track');
+  const controls = card.locator('.swipe-card-controls');
+  const slides = track.locator('.swipe-slide');
+  const images = slides.locator('img');
+  const thumbs = card.locator('.carousel-thumbs:visible .carousel-thumb');
+  const trackHeight = await track.evaluate(element => element.getBoundingClientRect().height);
+  const expectedHeight = Math.min(480, Math.max(360, width * 0.58));
+  const carouselCount = await gallery.locator('.swipe-count:visible').textContent();
+  const thumbStates = await thumbs.evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-pressed')));
+  const slideTabIndices = await slides.evaluateAll(buttons => buttons.map(button => button.tabIndex));
+  const defaultGallery = await controls.count() === 1 && await controls.isHidden()
+    && await grid.count() === 1 && await grid.isHidden()
+    && await gallery.isVisible() && await track.isVisible()
+    && await gallery.locator('.swipe-arrow:visible').count() === 2;
+  const defaultNavigation = carouselCount === `1 / ${route.galleryCount}`
+    && thumbStates.length === route.galleryCount
+    && thumbStates.every((state, index) => state === String(index === 0))
+    && slideTabIndices.length === route.galleryCount
+    && slideTabIndices.every((tabIndex, index) => tabIndex === (index === 0 ? 0 : -1));
+  const imageCount = await images.count();
+  const decodes = await images.evaluateAll(async items => Promise.all(items.map(async image => {
+    await image.decode().catch(() => {});
+    return image.naturalWidth > 0 && image.naturalHeight > 0
+      && Number(image.getAttribute('width')) > 0 && Number(image.getAttribute('height')) > 0;
+  })));
+
+  const lightbox = page.locator('.image-lightbox');
+  const count = lightbox.locator('.image-lightbox__count');
+  const preview = lightbox.locator('.image-lightbox__image');
+  const opener = slides.first();
+  const showsSlide = async index => {
+    const src = await slides.nth(index).locator('img').getAttribute('src');
+    return await count.textContent() === `${index + 1} / ${route.galleryCount}`
+      && await preview.evaluate((image, source) => image.src === new URL(source, location.href).href, src);
+  };
+  await opener.click();
+  const opened = await lightbox.isVisible() && await showsSlide(0);
+  await lightbox.locator('.image-lightbox__next').click();
+  const next = await showsSlide(1);
+  await lightbox.locator('.image-lightbox__previous').click();
+  const previous = await showsSlide(0);
+  await page.keyboard.press('Escape');
+  await lightbox.waitFor({ state: 'hidden' });
+  const focused = await opener.evaluate(element => element === document.activeElement);
+
+  return [{
+    ...report('app showcase layout',
+      geometry.navLeft === gutter && geometry.mainLeft === gutter &&
+      geometry.titleGaps.length === route.sectionHeaders && geometry.titleGaps.every(gap => gap === 15) &&
+      geometry.sectionGaps.length === route.sectionHeaders && geometry.sectionGaps.every(gap => gap === stackGap) &&
+      geometry.cardGap === 16 && geometry.columns === columns && geometry.cards.length === 3 &&
+      geometry.cards.every(card => card.padding === (width < 640 ? 8 : 16)),
+      [JSON.stringify(geometry)]),
+    actual: geometry,
+  },
+  report('app hero icon visibility at the product breakpoint', iconCount === 1 && iconVisible === (width >= 1024),
+    [`Icon matches: ${iconCount}, visible: ${iconVisible}, viewport: ${width}px`]),
+  report('app screenshot carousel default and decode',
+    defaultGallery && defaultNavigation && Math.abs(trackHeight - expectedHeight) < 0.1
+      && imageCount === route.galleryCount && decodes.every(Boolean),
+    [`Default carousel: ${defaultGallery}, navigation: ${defaultNavigation}, track: ${trackHeight}px (expected ${expectedHeight}px), images: ${imageCount}, decoded with dimensions: ${decodes.filter(Boolean).length}`]),
+  report('app screenshot gallery lightbox navigation and focus', opened && next && previous && focused,
+    [`Opened: ${opened}, next: ${next}, previous: ${previous}, focus restored: ${focused}`])];
 }
 
 async function inspectPoem(page) {
@@ -897,32 +1009,28 @@ async function verifySwipeGallery(browser, origin) {
       assert.equal(await thumbs.nth(position - 1).getAttribute('aria-pressed'), 'true');
     };
 
-    assert.equal(await grid.locator('.swipe-slide').count(), 8);
+    assert.equal(await track.locator('.swipe-slide').count(), 8);
     assert.equal(await card.locator('.swipe-card-controls').isHidden(), true);
-    assert.equal(await grid.isVisible(), true);
-    assert.equal(await track.isHidden(), true);
-    const opener = grid.locator('.swipe-slide').nth(1);
+    assert.equal(await grid.isHidden(), true);
+    assert.equal(await track.isVisible(), true);
+    assert.equal(await track.evaluate(element => element.getBoundingClientRect().height), 360);
+    await waitForCount(1);
+    const opener = track.locator('.swipe-slide').first();
     await opener.click();
     assert.equal(await lightbox.isVisible(), true);
-    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '2 / 8');
+    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '1 / 8');
     await lightbox.locator('.image-lightbox__next').click();
-    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '3 / 8');
+    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '2 / 8');
     await lightbox.locator('.image-lightbox__previous').click();
-    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '2 / 8');
+    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '1 / 8');
     await page.keyboard.press('ArrowRight');
-    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '3 / 8');
-    await page.keyboard.press('ArrowLeft');
     assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '2 / 8');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await lightbox.locator('.image-lightbox__count').textContent(), '1 / 8');
     await page.keyboard.press('Escape');
     await lightbox.waitFor({ state: 'hidden' });
     assert.equal(await opener.evaluate(element => element === document.activeElement), true);
 
-    // Expose the controls only in this fixture to exercise the retained swipe logic.
-    await page.addStyleTag({ content: '.swipe-card .swipe-card-controls { display: grid !important; }' });
-    assert.equal(await card.locator('.swipe-card-controls').isVisible(), true);
-    await card.locator('[data-gallery-view="swipe"]').click();
-    assert.equal(await grid.isHidden(), true);
-    await waitForCount(1);
     await track.hover();
     await card.locator('.swipe-arrow[data-step="1"]').click();
     await waitForCount(2);
@@ -944,12 +1052,16 @@ async function verifySwipeGallery(browser, origin) {
     });
     await waitForCount(5);
     assert.equal(await lightbox.isHidden(), true);
+
+    // Exercise the retained view switching only after verifying the default carousel.
+    await page.addStyleTag({ content: '.swipe-card .swipe-card-controls { display: grid !important; }' });
+    assert.equal(await card.locator('.swipe-card-controls').isVisible(), true);
     await card.locator('[data-gallery-view="grid"]').click();
     assert.equal(await grid.locator('.swipe-slide').count(), 8);
     await card.locator('[data-gallery-view="swipe"]').click();
     await waitForCount(5);
     assert.deepEqual(errors, []);
-    console.log('Gate 1 component fixture: SwipeGalleryCard default grid, hidden view controls, lightbox and focus passed. Fixture-only swipe controls passed arrows, thumbnails, wheel and touch.');
+    console.log('Gate 1 component fixture: SwipeGalleryCard default carousel passed arrows, thumbnails, wheel, touch, lightbox and focus with hidden view controls. Fixture-only view switching passed.');
   } finally {
     await context.close();
   }

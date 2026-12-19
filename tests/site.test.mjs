@@ -253,9 +253,85 @@ test('assessment code loads only on the self-assessment page and promotional pag
   assert.match(html[assessmentPath], /纯浏览器本地计算，不上传或保存任何个人身体数据/);
   assert.match(html[assessmentPath], /《小白健身指南》（封面印制为初版书名《小白训练指南》）/);
   assert.match(html['amosgym/amosgym.html'], /<section id="guide" aria-labelledby="guide-title">[\s\S]*<h2 id="guide-title">小白健身指南<\/h2>[\s\S]*封面印制为初版书名《小白训练指南》/);
-  assert.match(html['amoschat.html'], /gallery-showcase/);
-  assert.match(html['simple-amosvoice.html'], /gallery-showcase/);
   assert.match(html['amostime/amostime.html'], /class="accordion-title">适合什么样的用户？<\/span>/);
+});
+
+test('Amos助理 and Amos朗读者 render v1.3.3 introductions, features and screenshot galleries', () => {
+  for (const [path, brand, icon, galleryTitle, count] of [
+    ['amoschat.html', 'chat', 'AmosChat.webp', 'iPhone 实机界面', 8],
+    ['simple-amosvoice.html', 'voice', 'AmosVoice.webp', '朗读与文档截图', 4],
+  ]) {
+    const page = html[path];
+    const { name, hero, about, sections } = content.details.find(app => app.path === path);
+    assert(page.includes(`class="amos-v133 amos-${brand}"`), path);
+    assert.match(page, /href="\.\/css\/studio-v133\.css"/);
+    assert.match(page, /src="\.\/js\/studio-v133-interactions\.mjs"/);
+    const heroCard = page.match(/<article\b[^>]*data-component="PageHeroBanner" data-variant="product"[\s\S]*?<\/article>/)?.[0];
+    assert(heroCard, path);
+    assert(heroCard.includes(`src="${asset('./', icon)}" alt="${name}应用图标" width="360" height="360"`));
+    assert(heroCard.includes(`<p class="hero-lead">${escapeHtml(hero.summary)}</p>`));
+    assert(heroCard.includes(`src="${asset('./', hero.images[0].file)}" alt="${name}应用画面"`));
+    assert.match(heroCard, /href="#app-features" data-primary><span class="label">了解应用<\/span>/);
+
+    const intro = page.match(/<section id="app-introduction"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert(intro, path);
+    assert(intro.includes(`data-component="SectionHeader"><h2 id="app-introduction-title">关于${name}</h2>`));
+    assert(intro.includes(`data-grid="${brand}-introduction"`));
+    const cards = [...intro.matchAll(/<article\b[^>]*data-component="TextInfoCard" data-variant="grid-short"[\s\S]*?<\/article>/g)];
+    assert.equal(cards.length, 3);
+    assert.equal(about.cards.length, 3);
+    for (const [index, { title, text }] of about.cards.entries()) {
+      const [card] = cards[index];
+      assert(card.includes(`>${escapeHtml(title)}</h3>`), title);
+      assert(card.includes(`>${escapeHtml(text)}</p>`), title);
+    }
+    for (const paragraph of hero.paragraphs.flatMap(text => text.split('\n'))) {
+      assert(!page.includes(escapeHtml(paragraph)), `${path}: legacy introduction returned`);
+    }
+
+    const sectionTitles = [...page.matchAll(/data-component="SectionHeader"><h2[^>]*>(.*?)<\/h2>/g)]
+      .map(([, title]) => title);
+    assert.deepEqual(sectionTitles, brand === 'chat'
+      ? ['关于Amos助理', '核心功能', '各平台截图']
+      : ['关于Amos朗读者', '朗读与文档界面']);
+    const subtitle = brand === 'chat' ? sections.at(-1).text[0].text : sections[0].text[0].text;
+    assert(page.includes(`<p class="section-header__subtitle">${escapeHtml(subtitle)}</p>`));
+    const gallery = page.match(/<article\b[^>]*data-component="SwipeGalleryCard" data-variant="swipe-gallery"[\s\S]*?<\/article>/)?.[0];
+    assert(gallery, path);
+    assert(gallery.includes(`>${galleryTitle}</h3>`));
+    const track = gallery.match(/<div class="swipe-gallery">\s*<div class="swipe-track"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+    assert(track, path);
+    const slides = [...track.matchAll(/<button\b[^>]*class="swipe-slide"[^>]*>.*?<\/button>/g)];
+    assert.equal(slides.length, count);
+    assert.deepEqual([...gallery.matchAll(/class="swipe-arrow" type="button" data-step="([^"]+)"/g)]
+      .map(([, step]) => step), ['-1', '1']);
+    assert(gallery.includes(`<output class="swipe-count" aria-live="polite" aria-atomic="true">1 / ${count}</output>`));
+    const thumbs = gallery.match(/<div class="carousel-thumbs"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+    assert(thumbs, path);
+    assert.deepEqual([...thumbs.matchAll(/class="carousel-thumb"[^>]*aria-pressed="([^"]+)"/g)]
+      .map(([, pressed]) => pressed), Array.from({ length: count }, (_, index) => String(index === 0)));
+    for (const [index, { file, alt, width, height }] of sections.at(-1).images.entries()) {
+      const [slide] = slides[index];
+      assert(slide.includes(`data-lightbox-gallery="${brand}-gallery"`));
+      assert(slide.includes(`src="${asset('./', file)}" alt="${escapeHtml(alt)}" width="${width}" height="${height}"`));
+      assert.deepEqual([width, height], brand === 'chat' ? [285, 531] : [295, 562]);
+    }
+    assert.match(page, /data-component="ImageLightbox"/);
+    assert.match(page, /image-lightbox__previous/);
+    assert.match(page, /image-lightbox__next/);
+    assert.match(page, /data-component="SiteHudToast"/);
+    assert.doesNotMatch(page, /gallery-showcase/);
+  }
+
+  const chat = html['amoschat.html'];
+  const split = chat.match(/<article\b[^>]*data-component="MediaCarouselCard" data-variant="split"[\s\S]*?<\/article>/)?.[0];
+  assert(split);
+  assert.match(split, />结构化输入<\/h3>/);
+  assert.match(split, /class="image-lightbox-trigger" type="button" aria-haspopup="dialog"/);
+  assert.match(split, /src="\.\/img\/AmosChat_1\.webp" alt="结构化输入" width="340" height="549"/);
+  assert.match(split, /<p class="card-copy">用独立字段描述任务、受众和材料，让助理更容易理解需求。<\/p>/);
+  assert.deepEqual([...split.matchAll(/<li>(.*?)<\/li>/g)].map(([, text]) => text),
+    ['按需补充资料和背景', '填写期望的答案格式与字数']);
 });
 
 test('Amos诗词 renders three introduction cards and nine illustrated v1.3.3 feature cards', () => {

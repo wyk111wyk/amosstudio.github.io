@@ -836,11 +836,35 @@
           {
             "file": "AmosChat-bg.webp",
             "width": 1140,
-            "height": 599
+            "height": 599,
+            "alt": "Amos助理应用画面"
           }
         ],
         "links": [],
-        "summary": "用结构化输入、文字或图片与自定义助理沟通，并把结果留在历史与收藏中。"
+        "summary": "用结构化输入、文字或图片与自定义助理沟通，并把结果留在历史与收藏中。",
+        "icon": {
+          "file": "AmosChat.webp",
+          "width": 360,
+          "height": 360,
+          "alt": "Amos助理应用图标"
+        }
+      },
+      "about": {
+        "title": "关于Amos助理",
+        "cards": [
+          {
+            "title": "结构化精准输入",
+            "text": "突破单调对话输入框限制，支持为不同任务预设参数，结合结构化输入、文字与传图精准沟通。"
+          },
+          {
+            "title": "规范渲染与跨端同步",
+            "text": "稳定排版表格、代码、列表与标题并支持自由划选复制，结果自动归入历史记录与收藏夹跨端同步。"
+          },
+          {
+            "title": "快捷指令随手调用",
+            "text": "无需每次完整打开应用，在各 Apple 设备通过快捷指令即可快速触发智能助理。"
+          }
+        ]
       },
       "sections": [
         {
@@ -892,42 +916,50 @@
             {
               "file": "AmosChat_01备份 7.webp",
               "width": 285,
-              "height": 531
+              "height": 531,
+              "alt": "Amos助理 iPhone 实机界面 1"
             },
             {
               "file": "AmosChat_01.webp",
               "width": 285,
-              "height": 531
+              "height": 531,
+              "alt": "Amos助理 iPhone 实机界面 2"
             },
             {
               "file": "AmosChat_01备份.webp",
               "width": 285,
-              "height": 531
+              "height": 531,
+              "alt": "Amos助理 iPhone 实机界面 3"
             },
             {
               "file": "AmosChat_01备份 4.webp",
               "width": 285,
-              "height": 531
+              "height": 531,
+              "alt": "Amos助理 iPhone 实机界面 4"
             },
             {
               "file": "AmosChat_01备份 2.webp",
               "width": 285,
-              "height": 531
+              "height": 531,
+              "alt": "Amos助理 iPhone 实机界面 5"
             },
             {
               "file": "AmosChat_01备份 3.webp",
               "width": 285,
-              "height": 531
+              "height": 531,
+              "alt": "Amos助理 iPhone 实机界面 6"
             },
             {
               "file": "AmosChat_01备份 6.webp",
               "width": 285,
-              "height": 531
+              "height": 531,
+              "alt": "Amos助理 iPhone 实机界面 7"
             },
             {
               "file": "AmosChat_01备份 5.webp",
               "width": 285,
-              "height": 531
+              "height": 531,
+              "alt": "Amos助理 iPhone 实机界面 8"
             }
           ],
           "links": []
@@ -1143,11 +1175,35 @@
           {
             "file": "AmosVoice-SS1.webp",
             "width": 433,
-            "height": 825
+            "height": 825,
+            "alt": "Amos朗读者应用画面"
           }
         ],
         "links": [],
-        "summary": "把文字或文档转成语音，调整语言、音色和语速。"
+        "summary": "把文字或文档转成语音，调整语言、音色和语速。",
+        "icon": {
+          "file": "AmosVoice.webp",
+          "width": 360,
+          "height": 360,
+          "alt": "Amos朗读者应用图标"
+        }
+      },
+      "about": {
+        "title": "关于Amos朗读者",
+        "cards": [
+          {
+            "title": "神经网络自然语音",
+            "text": "依托先进神经网络引擎将文本转为自然流畅的语音，覆盖多语言与口音，适配故事、学习与播客。"
+          },
+          {
+            "title": "风格音色与节奏调控",
+            "text": "内置轻松、专业、温馨等多种风格语音，并支持精细调节语调与语速。"
+          },
+          {
+            "title": "文档批转与云端分享",
+            "text": "上传文本文档即可自动生成语音，支持备注标签检索、云端留存与一键分享。"
+          }
+        ]
       },
       "sections": [
         {
@@ -1168,20 +1224,26 @@
             {
               "file": "AmosVoice-SS4.webp",
               "width": 295,
-              "height": 562
+              "height": 562,
+              "alt": "Amos朗读者应用界面 1"
             },
             {
               "file": "AmosVoice-SS3.webp",
               "width": 295,
-              "height": 562
+              "height": 562,
+              "alt": "Amos朗读者应用界面 2"
             },
             {
               "file": "AmosVoice-SS2.webp",
               "width": 295,
-              "height": 562
+              "height": 562,
+              "alt": "Amos朗读者应用界面 3"
             },
             {
-              "file": "AmosVoice-SS1.webp"
+              "file": "AmosVoice-SS1.webp",
+              "width": 295,
+              "height": 562,
+              "alt": "Amos朗读者应用界面 4"
             }
           ],
           "links": []

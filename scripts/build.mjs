@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
 import { baseLayout, canonicalFor } from '../src/layouts/base.mjs';
 import { escapeHtml, siteUrl } from '../src/components/html.mjs';
-import { appPage } from '../src/pages/app.mjs';
+import { amosChatPage, amosVoicePage } from '../src/pages/amos-app-showcase.mjs';
 import { amosTimePage } from '../src/pages/amos-time.mjs';
 import { amosReviewPage } from '../src/pages/amos-review.mjs';
 import { amosPoemPage } from '../src/pages/amos-poem.mjs';
@@ -87,25 +87,27 @@ await emitPage({
   script: 'assessment.mjs',
 });
 
+const appPages = {
+  'amostime/amostime.html': { renderer: amosTimePage, className: 'amos-time' },
+  'amosreview.html': { renderer: amosReviewPage, className: 'amos-time amos-review' },
+  'amospoem.html': { renderer: amosPoemPage, className: 'amos-v133 amos-poem' },
+  'amoschat.html': { renderer: amosChatPage, className: 'amos-v133 amos-chat' },
+  'simple-amosvoice.html': { renderer: amosVoicePage, className: 'amos-v133 amos-voice' },
+};
 for (const app of apps.details) {
   const prefix = app.path.includes('/') ? '../' : './';
-  const isTime = app.path === 'amostime/amostime.html';
-  const isReview = app.path === 'amosreview.html';
-  const isPoem = app.path === 'amospoem.html';
-  const renderer = isTime ? amosTimePage : isReview ? amosReviewPage : isPoem ? amosPoemPage : appPage;
-  const v133 = renderer !== appPage;
-  const related = apps.details.filter(other => other.path !== app.path);
+  assert(Object.hasOwn(appPages, app.path), `Missing app page renderer: ${app.path}`);
+  const { renderer, className } = appPages[app.path];
   await emitPage({
     path: app.path,
     brand: app.brand,
     title: app.name,
     description: app.description,
-    body: renderer(app, prefix, related),
-    // The approved v1.3.3 stylesheet still uses the original Time page scope.
-    className: isTime ? 'amos-time' : isReview ? 'amos-time amos-review' : isPoem ? 'amos-v133 amos-poem' : undefined,
-    stylesheet: v133 ? 'studio-v133.css' : undefined,
-    script: v133 ? 'studio-v133-interactions.mjs' : undefined,
-    hud: v133 ? siteHudToast({ store: app.hero.links.some(link => link.store) }) : undefined,
+    body: renderer(app, prefix),
+    className,
+    stylesheet: 'studio-v133.css',
+    script: 'studio-v133-interactions.mjs',
+    hud: siteHudToast({ store: app.hero.links.some(link => link.store) }),
     footerQuote: app.presentation === 'standard' ? app.quote : undefined,
   });
 }
