@@ -237,7 +237,7 @@ export function inspectPage(spec) {
   const cardSelector = narrow
     ? 'main :is(.content-card, .hero, .prose, .dimension-card, .app-card, .app-hero, .app-feature, .app-quote, .related-apps, .product-media .image-lightbox-trigger)'
     : 'main :is(.content-card, .dimension-card, .app-card):not(.prose)';
-  if (narrow || (!spec.article && !spec.legacyApp) || targets(cardSelector).length) {
+  if (narrow || !spec.article || targets(cardSelector).length) {
     inspect('responsiveCardPadding', cardSelector, element => {
       const { paddingLeft, paddingRight } = getComputedStyle(element);
       return [paddingLeft, paddingRight].every(side => close(parseFloat(side), padding)) ? [] :
