@@ -1,7 +1,7 @@
 import { cardCopy, imageLightbox, mediaCard, productHero, sectionHeading, textCard } from '../components/studio-v133.mjs';
 
 export function amosPoemPage(app, prefix) {
-  const { hero, about, sections } = app;
+  const { hero, about, sections, featureGroups } = app;
   const cards = sections.map(({ title, text, images }, index) => {
     const id = `poem-feature-${index + 1}`;
     return mediaCard({
@@ -22,12 +22,12 @@ export function amosPoemPage(app, prefix) {
         }).join('')}
       </div>
     </section>
-    <section id="app-features" class="card-section" aria-labelledby="core-features-title">
-      ${sectionHeading('核心功能', 'core-features-title')}
+    ${featureGroups.map(({ id, headingId, title, startIndex, endIndex }) => `<section id="${id}" class="card-section" aria-labelledby="${headingId}">
+      ${sectionHeading(title, headingId)}
       <div class="card-grid">
-        ${cards.join('')}
+        ${cards.slice(startIndex, endIndex).join('')}
       </div>
-    </section>
+    </section>`).join('\n    ')}
   </div>
   ${imageLightbox(prefix, hero.images[0])}`;
 }

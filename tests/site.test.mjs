@@ -334,7 +334,7 @@ test('Amos助理 and Amos朗读者 render v1.3.3 introductions, features and scr
     ['按需补充资料和背景', '填写期望的答案格式与字数']);
 });
 
-test('Amos诗词 renders three introduction cards and nine illustrated v1.3.3 feature cards', () => {
+test('Amos诗词 renders three introduction cards and two groups of illustrated v1.3.3 feature cards', () => {
   const path = 'amospoem.html';
   const page = html[path];
   const { hero, about, sections } = content.details.find(app => app.path === path);
@@ -372,8 +372,19 @@ test('Amos诗词 renders three introduction cards and nine illustrated v1.3.3 fe
     assert(!page.includes(escapeHtml(paragraph)), 'The former long introduction returned');
   }
 
-  const cards = [...page.matchAll(/<article\b[^>]*data-component="MediaCarouselCard" data-variant="split"[\s\S]*?<\/article>/g)].map(([card]) => card);
-  assert.equal(cards.length, 9);
+  const groups = [...page.matchAll(/<section id="(app-features|app-learning)" class="card-section" aria-labelledby="([^"]+)">\s*<header class="section-header" data-component="SectionHeader"><h2 id="\2">([^<]+)<\/h2><\/header>\s*<div class="card-grid">([\s\S]*?)<\/div>\s*<\/section>/g)];
+  assert.deepEqual(groups.map(([, id, headingId, title]) => [id, headingId, title]), [
+    ['app-features', 'core-features-title', '沉浸阅读与赏析'],
+    ['app-learning', 'learning-features-title', '检索、书库与系统学习'],
+  ]);
+  const groupCards = groups.map(([, , , , grid]) =>
+    [...grid.matchAll(/<article\b[^>]*id="poem-feature-(\d+)" data-component="MediaCarouselCard" data-variant="split"[\s\S]*?<\/article>/g)]);
+  assert.deepEqual(groupCards.map(cards => cards.map(([, number]) => Number(number))), [
+    [1, 2, 3, 4], [5, 6, 7, 8, 9],
+  ]);
+  assert.equal([...page.matchAll(/data-component="MediaCarouselCard" data-variant="split"/g)].length, 9);
+  assert.equal(sections.length, 9);
+  const cards = groupCards.flat().map(([card]) => card);
   for (const [index, { title, text, images }] of sections.entries()) {
     const card = cards[index];
     assert(card.includes(`>${escapeHtml(title)}</h3>`), title);

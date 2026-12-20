@@ -594,6 +594,22 @@
           }
         ]
       },
+      "featureGroups": [
+        {
+          "id": "app-features",
+          "headingId": "core-features-title",
+          "title": "沉浸阅读与赏析",
+          "startIndex": 0,
+          "endIndex": 4
+        },
+        {
+          "id": "app-learning",
+          "headingId": "learning-features-title",
+          "title": "检索、书库与系统学习",
+          "startIndex": 4,
+          "endIndex": 9
+        }
+      ],
       "sections": [
         {
           "title": "极简沉浸阅读",

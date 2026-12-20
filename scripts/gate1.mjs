@@ -43,13 +43,14 @@ const assessmentRoute = {
   toolbars: ['#assessment-form .action-group'],
 };
 const poemRoute = {
-  path: '/amospoem.html', brand: 'poem', controls: studioControls, sectionHeaders: 2,
+  path: '/amospoem.html', brand: 'poem', controls: studioControls, sectionHeaders: 3,
   grids: ['[data-grid="poem-introduction"]'],
   toolbars: ['#header .action-group'],
   required: [
     '#header[data-component="PageHeroBanner"][data-variant="product"] h1',
     '#header .product-media img[src$="/AmosPoem-bg.webp"]',
     '#header .action.store use[href="#i-store"]', '#header .action[href="#app-features"]',
+    '#app-learning [data-component="SectionHeader"]',
     ...[1, 2, 3].map(index => `#poem-introduction-${index}[data-component="TextInfoCard"][data-variant="grid-short"]`),
     ...Array.from({ length: 9 }, (_, index) => `#poem-feature-${index + 1}[data-variant="split"] .image-lightbox-trigger img`),
   ],
@@ -741,10 +742,14 @@ async function inspectShowcase(page, route) {
 
 async function inspectPoem(page) {
   const actual = await page.evaluate(() => {
-    const box = selector => document.querySelector(selector).getBoundingClientRect();
     const gap = (first, next) => next.getBoundingClientRect().top - first.getBoundingClientRect().bottom;
     const introCards = [...document.querySelectorAll('#app-introduction .short-card')];
-    const cards = [...document.querySelectorAll('#app-features .media-split')];
+    const featureGroups = ['#app-features', '#app-learning'].map(selector =>
+      [...document.querySelectorAll(`${selector} > .card-grid > .media-split`)]);
+    const cards = featureGroups.flat();
+    const modules = [...document.querySelectorAll('.page-stack > .card-section')];
+    const { left: mainLeft, right: mainRight } = document.querySelector('.page-stack').getBoundingClientRect();
+    const { left: navLeft, right: navRight } = document.querySelector('.navbar').getBoundingClientRect();
     const store = document.querySelector('#header .action.store');
     const label = store.querySelector('.label');
     const icon = store.querySelector('svg');
@@ -752,16 +757,20 @@ async function inspectPoem(page) {
       const { top, height } = element.getBoundingClientRect();
       return top + height / 2;
     };
-    const padding = [...document.querySelectorAll('#header, #app-features .media-split')]
-      .map(element => parseFloat(getComputedStyle(element).paddingLeft));
+    const padding = [document.querySelector('#header'), ...cards].map(element => {
+      const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(element);
+      return [paddingTop, paddingRight, paddingBottom, paddingLeft];
+    });
     return {
-      navLeft: box('.navbar').left,
-      mainLeft: box('.page-stack').left,
-      headerGaps: [...document.querySelectorAll('.page-stack .section-header')]
+      navLeft, navRight, mainLeft, mainRight,
+      aligned: [...modules, ...cards].every(element => {
+        const { left, right } = element.getBoundingClientRect();
+        return left === mainLeft && right === mainRight;
+      }),
+      headerGaps: [...document.querySelectorAll('.page-stack > .card-section > .section-header')]
         .map(element => gap(element, element.nextElementSibling)),
-      cardGaps: cards.slice(1).map((card, index) => gap(cards[index], card)),
-      moduleGaps: [...document.querySelectorAll('.page-stack > .card-section')]
-        .map(element => gap(element.previousElementSibling, element)),
+      cardGaps: featureGroups.map(group => group.slice(1).map((card, index) => gap(group[index], card))),
+      moduleGaps: modules.map(element => gap(element.previousElementSibling, element)),
       padding,
       introTitleGap: gap(document.querySelector('#app-introduction .section-header'), introCards[0]),
       introCardGaps: introCards.slice(1).map((card, index) => gap(introCards[index], card)),
@@ -785,11 +794,13 @@ async function inspectPoem(page) {
   const introPadding = width < 640 ? '8px' : '16px';
   const checks = [{
     ...report('Amos诗词 measured layout and images',
-      actual.navLeft === gutter && actual.mainLeft === gutter &&
-      actual.headerGaps.length === 2 && actual.headerGaps.every(gap => gap === 15) &&
-      actual.cardGaps.length === 8 && actual.cardGaps.every(gap => gap === 16) &&
-      actual.moduleGaps.length === 2 && actual.moduleGaps.every(gap => gap === stackGap) &&
-      (width >= 640 || actual.padding.every(padding => padding === 8)) &&
+      actual.navLeft === gutter && actual.mainLeft === gutter && actual.aligned &&
+      actual.navRight === width - gutter && actual.mainRight === width - gutter &&
+      actual.headerGaps.length === 3 && actual.headerGaps.every(gap => gap === 15) &&
+      actual.cardGaps[0].length === 3 && actual.cardGaps[1].length === 4 &&
+      actual.cardGaps.flat().every(gap => gap === 16) &&
+      actual.moduleGaps.length === 3 && actual.moduleGaps.every(gap => gap === stackGap) &&
+      (width >= 640 || actual.padding.flat().every(padding => padding === '8px')) &&
       actual.introCards.length === 3 &&
       actual.introCards.filter(card => card.top === actual.introCards[0].top).length === introColumns &&
       actual.introCards.every(card => card.padding.every(padding => padding === introPadding)) &&
@@ -803,7 +814,7 @@ async function inspectPoem(page) {
   const dialog = page.locator('.image-lightbox');
   const preview = dialog.locator('.image-lightbox__image');
   const results = [];
-  for (const trigger of await page.locator('#header .image-lightbox-trigger, #app-features .image-lightbox-trigger').all()) {
+  for (const trigger of await page.locator(':is(#header, #app-features, #app-learning) .image-lightbox-trigger').all()) {
     await trigger.click();
     const source = await trigger.locator('img').getAttribute('src');
     const opened = await dialog.isVisible() && await preview.evaluate((image, source) =>
