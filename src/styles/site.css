@@ -275,6 +275,22 @@
   .brand .logo-dark, [data-theme="dark"] .brand .logo-light { display: none; }
   [data-theme="dark"] .brand .logo-dark { display: block; }
   .nav-actions { display: flex; align-items: center; flex-shrink: 0; gap: .14rem; }
+  .nav-start { display: flex; align-items: center; gap: clamp(.35rem, 1.2vw, .7rem); min-width: 0; flex: 1 1 auto; }
+  .nav-start .brand { min-width: 0; }
+  .nav-back {
+    flex-shrink: 0;
+    min-width: 2.25rem;
+    min-height: clamp(2.125rem, 4.5vw, 2.375rem);
+    padding: .25rem clamp(.5rem, 1.3vw, .82rem);
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    background: var(--wash);
+    color: var(--accent);
+    font-size: clamp(.78rem, 1.65vw, .875rem);
+    font-weight: 650;
+    line-height: 1.2;
+  }
+  .nav-back:hover { background: color-mix(in srgb, var(--wash) 92%, var(--accent)); }
+  .nav-back-mid, .nav-back-short { display: none; }
   .nav-menu { position: relative; }
   .nav-menu summary { list-style: none; }
   summary::-webkit-details-marker { display: none; }
@@ -372,6 +388,16 @@
     .nav-home { display: none; }
     .brand { max-width: 8.2rem; }
     .nav-actions .button { padding-inline: .45rem; }
+  }
+  @media (width < 920px) {
+    .nav-back-full { display: none; }
+    .nav-back-mid { display: inline; }
+  }
+  @media (width < 520px) {
+    .nav-back-mid { display: none; }
+    .nav-back-short { display: inline; }
+    .nav-start .brand { max-width: clamp(5.8rem, 24vw, 7.6rem); }
+    .navbar:has(.nav-start) .nav-actions .button { padding-inline: .42rem; }
   }
   @media (min-width: 768px) {
     :root { --control-height: 2.5rem; }

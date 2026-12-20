@@ -1,18 +1,27 @@
 import { blogUrl, escapeHtml } from './html.mjs';
 
-export function navbar(prefix, path, apps, store, navigation) {
+export function navbar(prefix, path, apps, store, navigation, backLink) {
   const pages = navigation?.items ?? [
     { path: 'amosgym/amosgym.html', name: store.alternateName },
     ...apps,
     { path: 'index.html#amos-elevation', name: 'Amos查海拔' },
   ];
   const label = navigation ? 'Amos系列应用介绍' : 'Amos Studio';
-  return `<header class="site-header"${navigation ? ' id="navigation"' : ''}>
-  <nav class="shell navbar" aria-label="主导航">
-    <a class="brand" href="${prefix}index.html" aria-label="Amos Studio 首页">
+  const brand = `<a class="brand" href="${prefix}index.html" aria-label="Amos Studio 首页">
       <img class="logo-light" src="${prefix}img/Logo-Black.webp" alt="${label}" width="206" height="42">
       <img class="logo-dark" src="${prefix}img/Logo-White.webp" alt="${label}" width="206" height="42">${navigation ? `<span>${label}</span>` : ''}
-    </a>${navigation ? `
+    </a>`;
+  return `<header class="site-header"${navigation ? ' id="navigation"' : ''}>
+  <nav class="shell navbar" aria-label="主导航">
+    ${backLink ? `<div class="nav-start">
+      <a class="button nav-back" href="${escapeHtml(backLink.href)}" aria-label="${escapeHtml(backLink.label)}" data-primary>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
+        <span class="nav-back-full">${escapeHtml(backLink.label)}</span>
+        <span class="nav-back-mid">${escapeHtml(backLink.midLabel)}</span>
+        <span class="nav-back-short">${escapeHtml(backLink.shortLabel)}</span>
+      </a>
+      ${brand}
+    </div>` : brand}${navigation ? `
     <button id="nav-toggle" class="button button-quiet" type="button" aria-controls="home-nav-actions" aria-expanded="false" aria-label="Toggle navigation">
       <svg aria-hidden="true" viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h28M2 16h28M2 23h28"/></svg>
     </button>` : ''}

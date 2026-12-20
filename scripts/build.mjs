@@ -77,6 +77,7 @@ await emitPage({
 });
 await emitPage({
   path: assessmentPath,
+  backLink: { href: './amosgym.html#science', label: '返回科学训练指南', midLabel: '返回指南', shortLabel: '返回' },
   brand: 'gym',
   title: 'L1–L6 科学训练自测',
   description: 'AK23 六维训练评估，按年龄、性别与训练目标计算 L1–L6 分级。身体数据全程在浏览器内处理。',
@@ -120,6 +121,12 @@ for (const { file, cover, description } of [...gymArticles, ...policyArticles]) 
   assert(title, `Missing H1 in ${file}.md`);
   await emitPage({
     path,
+    backLink: {
+      href: (policy ? './' : '../') + gymPath,
+      label: '返回 AK23 运动馆',
+      midLabel: '返回运动馆',
+      shortLabel: '返回',
+    },
     brand: 'gym',
     className: 'article-page amos-v133',
     stylesheet: 'studio-v133.css',

@@ -27,6 +27,7 @@ const server = createServer(async (req, res) => {
 });
 
 const studioControls = '.button, [data-component="ActionButtonGroup"] .action';
+const navBackControl = 'header .navbar > .nav-start > .nav-back';
 const gymRoute = {
   path: '/' + gymPath, brand: 'gym', controls: studioControls, disclosureControls: '.accordion-trigger', sectionHeaders: 6,
   required: ['.gym-stack > .hero', '.gym-stack > .hero [data-lightbox-gallery]', '#store h2', '#store .store-card .accordion-trigger',
@@ -38,7 +39,9 @@ const gymRoute = {
 };
 const assessmentRoute = {
   path: '/' + assessmentPath, brand: 'gym', controls: studioControls, sectionHeaders: 1,
-  required: ['.assessment-intro h1', '#assessment-form', '.dimension-card[data-component="FormGroup"]', '#assessment-form button[type="submit"]'],
+  backHref: './amosgym.html#science',
+  required: [navBackControl, '.assessment-intro h1', '#assessment-form',
+    '.dimension-card[data-component="FormGroup"]', '#assessment-form button[type="submit"]'],
   grids: ['[data-grid="assessment-dimensions"]'],
   toolbars: ['#assessment-form .action-group'],
 };
@@ -83,13 +86,13 @@ const routes = [
   assessmentRoute,
   ...gymArticles.map(({ file, cover }) => ({
     path: `/amosgym/amosgym-${file}.html`, brand: 'gym', controls: studioControls, sectionHeaders: 0,
-    article: true,
-    required: ['article.content-card.prose', '.article-shell .action-group .action', '.prose h1', '.prose p', ...(cover ? ['.prose > img'] : [])],
+    article: true, backHref: '../' + gymPath,
+    required: ['article.content-card.prose', navBackControl, '.prose h1', '.prose p', ...(cover ? ['.prose > img'] : [])],
   })),
   ...policyArticles.map(({ file }) => ({
     path: `/amosgym-${file}.html`, brand: 'gym', controls: studioControls, sectionHeaders: 0,
-    article: true,
-    required: ['article.content-card.prose', '.article-shell .action-group .action', '.prose h1', '.prose ol'],
+    article: true, backHref: './' + gymPath,
+    required: ['article.content-card.prose', navBackControl, '.prose h1', '.prose ol'],
   })),
   { path: '/amosconsole/', required: ['main', 'main h1', '.badge', 'main p'], passthrough: true },
   {
@@ -189,6 +192,58 @@ function specification(route, width, theme) {
 
 function report(name, condition, details) {
   return { check: name, status: condition ? 'passed' : 'failed', count: 1, failures: condition ? [] : details };
+}
+
+async function inspectNavBack(page, route, width) {
+  const count = await page.locator('.nav-back').count();
+  if (!route.backHref || count !== 1) {
+    return report('navbar return link count', count === (route.backHref ? 1 : 0), [`${count} return links`]);
+  }
+
+  const control = page.locator(navBackControl);
+  if (await control.count() !== 1) {
+    return report('navbar return link placement', false, ['Expected return link inside the navbar start group']);
+  }
+
+  const actual = await control.evaluate(link => {
+    const brand = link.nextElementSibling;
+    if (!brand?.matches('.brand')) return { ordered: false };
+    const navbar = link.closest('.navbar');
+    const actions = navbar.querySelector('.nav-actions');
+    const [button, logo, controls, nav] = [link, brand, actions, navbar].map(element => element.getBoundingClientRect());
+    const center = box => (box.top + box.bottom) / 2;
+    const style = getComputedStyle(link);
+    const labels = [...link.querySelectorAll('span')].filter(span => span.getClientRects().length);
+    const text = labels[0]?.getBoundingClientRect();
+    return {
+      ordered: logo.width > 0
+        && button.left >= nav.left && button.right <= logo.left
+        && logo.right <= controls.left && controls.right <= nav.right,
+      aligned: [button, logo, controls].every(box => Math.abs(center(box) - center(nav)) <= 1),
+      fits: labels.length === 1 && text.left >= button.left && text.right <= button.right
+        && text.top >= button.top && text.bottom <= button.bottom
+        && document.documentElement.scrollWidth === innerWidth && nav.scrollWidth === nav.clientWidth,
+      labelClass: labels[0]?.className,
+      whiteSpace: style.whiteSpace,
+      width: button.width,
+      height: button.height,
+      fontSize: parseFloat(style.fontSize),
+      radius: parseFloat(style.borderTopLeftRadius),
+      background: style.backgroundColor,
+      href: link.getAttribute('href'),
+      standalone: document.querySelectorAll('.article-shell .action-group, .assessment-intro .action-group').length,
+    };
+  });
+  const labelClass = width < 520 ? 'nav-back-short' : width < 920 ? 'nav-back-mid' : 'nav-back-full';
+  return {
+    ...report('navbar return link geometry and destination',
+      actual.ordered && actual.aligned && actual.fits && actual.whiteSpace === 'nowrap'
+        && actual.width >= 32 && actual.height >= 32 && actual.radius > 0 && actual.radius < 16
+        && actual.background !== 'rgba(0, 0, 0, 0)' && actual.labelClass === labelClass
+        && actual.href === route.backHref && actual.standalone === 0,
+      [JSON.stringify(actual)]),
+    actual,
+  };
 }
 
 async function inspectBrand(page, route, theme) {
@@ -974,6 +1029,7 @@ async function checkRoute(context, origin, route, width, theme) {
         ['Incorrect mobile navigation state']));
     }
     checks.push(...await page.evaluate(inspectPage, specification(route, width, theme)));
+    checks.push(await inspectNavBack(page, route, width));
     if (!route.passthrough) {
       checks.push(...await inspectBrand(page, route, theme));
       const brokenImages = await page.evaluate(() => [...document.images]
@@ -1271,6 +1327,46 @@ async function verifyGymResponsive(browser, origin) {
   return failures;
 }
 
+async function verifyNavBackResponsive(browser, origin) {
+  const failures = [];
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({ colorScheme: theme, viewport: { width: 320, height: 900 } });
+    try {
+      for (const route of routes.filter(route => route.backHref)) {
+        const sample = route === assessmentRoute || route.path === '/amosgym-actiondeal.html';
+        await page.setViewportSize({ width: 320, height: 900 });
+        await page.goto(origin + route.path);
+        await page.evaluate(() => document.fonts.ready);
+        const sizes = [];
+        for (const width of sample ? [320, 390, 519, 520, 768, 919, 920, 1440] : [320]) {
+          await page.setViewportSize({ width, height: 900 });
+          const { status, actual, failures: details } = await inspectNavBack(page, route, width);
+          const label = `${route.path} ${width}px ${theme}`;
+          if (status !== 'passed') failures.push(`${label}: ${details.join(', ')}`);
+          if (sample && [320, 390, 768, 1440].includes(width) && actual) {
+            sizes.push(actual);
+            console.log(`Navbar return: ${label} · ${actual.width}×${actual.height}px · font ${actual.fontSize}px · radius ${actual.radius}px`);
+          }
+        }
+        if (sample) {
+          const [narrow, phone, tablet, desktop] = sizes;
+          if (sizes.length !== 4 || narrow.width > phone.width || phone.width >= tablet.width || tablet.width >= desktop.width
+            || narrow.fontSize > phone.fontSize || phone.fontSize >= tablet.fontSize || tablet.fontSize >= desktop.fontSize) {
+            failures.push(`${route.path} ${theme}: return link width and font must increase across the three label sizes`);
+          }
+          const destination = new URL(route.backHref, page.url()).href;
+          await page.locator(navBackControl).click();
+          if (page.url() !== destination) failures.push(`${route.path} ${theme}: expected click to open ${destination}`);
+        }
+      }
+    } finally {
+      await page.close();
+    }
+  }
+  for (const failure of failures) console.log('  ✗ Navbar return: ' + failure);
+  return failures;
+}
+
 await stat(dist);
 await new Promise((ready, reject) => {
   server.once('error', reject);
@@ -1284,7 +1380,10 @@ try {
   });
   await verifyGeometryMutations(browser, origin);
   await verifySwipeGallery(browser, origin);
-  const responsiveFailures = await verifyGymResponsive(browser, origin);
+  const responsiveFailures = [
+    ...await verifyGymResponsive(browser, origin),
+    ...await verifyNavBackResponsive(browser, origin),
+  ];
   const matrix = [390, 768, 1024, 1440].flatMap(width => ['light', 'dark'].map(theme => ({ width, theme })));
   const results = await Promise.all(matrix.map(async ({ width, theme }) => {
     const context = await browser.newContext({

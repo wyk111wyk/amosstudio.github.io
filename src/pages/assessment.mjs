@@ -1,4 +1,4 @@
-import { actionButtonGroup, actionGroup, actionLink, sectionHeading } from '../components/studio-v133.mjs';
+import { actionGroup, actionLink, sectionHeading } from '../components/studio-v133.mjs';
 import { dimensions, tracks } from '../assessment-engine.mjs';
 
 function number(name, label, min, max, { step = 'any', required = false } = {}) {
@@ -35,7 +35,6 @@ export function assessmentPage() {
       <h1>L1–L6 科学训练自测</h1>
       <p class="lead">从六个维度了解自己的训练起点，再决定下一步练什么。</p>
       <p>纯浏览器本地计算，不上传或保存任何个人身体数据。可使用已有记录，选填项可留空。</p>
-      ${actionButtonGroup([{ href: './amosgym.html#science', label: '返回科学训练指南' }], '返回科学训练指南')}
     </section>
     <form id="assessment-form" autocomplete="off">
       <section class="content-card assessment-step" data-full-row>

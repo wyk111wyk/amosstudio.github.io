@@ -7,7 +7,7 @@ export function canonicalFor(path) {
 }
 
 export function baseLayout({ path, title, description, body, apps, store, structuredData, className = '', script, brand,
-  navigation, stylesheet, scripts = script ? [script] : [], footerQuote, hud }) {
+  navigation, stylesheet, scripts = script ? [script] : [], footerQuote, hud, backLink }) {
   const prefix = path.includes('/') ? '../' : './';
   const canonical = canonicalFor(path);
   const pageTitle = path === 'index.html' ? title : title + ' · Amos Studio';
@@ -42,7 +42,7 @@ ${structuredData ? `<script type="application/ld+json">${JSON.stringify(structur
 </head>
 <body class="${className}">
 <a class="skip-link" href="#main">跳到正文</a>
-${navbar(prefix, path, apps, store, navigation)}
+${navbar(prefix, path, apps, store, navigation, backLink)}
 <main id="main">${body}</main>
 ${footer(prefix, { home: path === 'index.html', quote: footerQuote })}
 ${hud ?? `<div class="site-hud" role="status" aria-live="polite" aria-atomic="true" hidden>

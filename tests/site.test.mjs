@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { asset, escapeHtml, siteUrl } from '../src/components/html.mjs';
 import { footer } from '../src/components/footer.mjs';
-import { assessmentPath, hardHtmlPaths, hardPaths, staticHardPaths } from '../scripts/paths.mjs';
+import { assessmentPath, gymArticles, gymPath, hardHtmlPaths, hardPaths, policyArticles, staticHardPaths } from '../scripts/paths.mjs';
 import { assess } from '../src/assessment-engine.mjs';
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url));
@@ -41,6 +41,38 @@ function htmlAttributes(source, attribute) {
   return [...source.matchAll(new RegExp(`\\s${attribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'gi'))]
     .map(match => (match[1] ?? match[2]).replaceAll('&amp;', '&'));
 }
+
+test('only the AK23 articles and assessment place their return link before the navbar logo', () => {
+  const articleLinks = Object.fromEntries([
+    ...gymArticles.map(({ file }) => [`amosgym/amosgym-${file}.html`, '../' + gymPath]),
+    ...policyArticles.map(({ file }) => [`amosgym-${file}.html`, './' + gymPath]),
+  ]);
+  assert.equal(Object.keys(articleLinks).length, 9);
+  for (const path of hardHtmlPaths) {
+    const assessment = path === assessmentPath;
+    const href = assessment ? './amosgym.html#science' : articleLinks[path];
+    const page = html[path];
+    const links = [...page.matchAll(/<a class="button nav-back"[^>]*>/g)].map(([link]) => link);
+    assert.equal(links.length, href ? 1 : 0, path);
+    if (!href) continue;
+
+    const label = assessment ? '返回科学训练指南' : '返回 AK23 运动馆';
+    const midLabel = assessment ? '返回指南' : '返回运动馆';
+    assert.deepEqual(htmlAttributes(links[0], 'href'), [href], path);
+    assert.deepEqual(htmlAttributes(links[0], 'aria-label'), [label], path);
+    assert.match(page, /<nav class="shell navbar"[^>]*>\s*<div class="nav-start">\s*<a class="button nav-back"[^>]*>[\s\S]*?<\/a>\s*<a class="brand"/, path);
+    assert(page.includes(`<span class="nav-back-full">${label}</span>`), path);
+    assert(page.includes(`<span class="nav-back-mid">${midLabel}</span>`), path);
+    assert(page.includes('<span class="nav-back-short">返回</span>'), path);
+    if (assessment) {
+      const intro = page.match(/<section class="content-card assessment-intro"[^>]*>[\s\S]*?<\/section>/)?.[0];
+      assert(intro, path);
+      assert.doesNotMatch(intro, /class="action-group\b/, path);
+    } else {
+      assert.match(page, /<div class="shell page-stack article-shell">\s*<article\b/, path);
+    }
+  }
+});
 
 test('every generated public page renders the shared footer and the authorization return page stays independent', async () => {
   const outputs = (await readdir(dist, { recursive: true })).filter(path => path.endsWith('.html'));
