@@ -14,11 +14,9 @@ export function navbar(prefix, path, apps, store, navigation, backLink) {
   return `<header class="site-header"${navigation ? ' id="navigation"' : ''}>
   <nav class="shell navbar" aria-label="主导航">
     ${backLink ? `<div class="nav-start">
-      <a class="button nav-back" href="${escapeHtml(backLink.href)}" aria-label="${escapeHtml(backLink.label)}" data-primary>
+      <a class="button nav-back" href="${escapeHtml(backLink.href)}" aria-label="${escapeHtml(backLink.ariaLabel ?? backLink.label)}" data-primary>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
-        <span class="nav-back-full">${escapeHtml(backLink.label)}</span>
-        <span class="nav-back-mid">${escapeHtml(backLink.midLabel)}</span>
-        <span class="nav-back-short">${escapeHtml(backLink.shortLabel)}</span>
+        <span>${escapeHtml(backLink.label)}</span>
       </a>
       ${brand}
     </div>` : brand}${navigation ? `

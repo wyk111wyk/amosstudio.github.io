@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,24 +32,57 @@ await rm(dist, { recursive: true, force: true });
 await cp(staticDir, dist, { recursive: true, filter: source => !source.endsWith('/.DS_Store') });
 await cp(join(root, 'src/styles/site.css'), join(dist, 'css/site.css'));
 await mkdir(join(dist, 'js'), { recursive: true });
-await Promise.all(['site.mjs', 'assessment.mjs', 'assessment-engine.mjs', 'gym.mjs']
-  .map(file => cp(join(root, 'src', file), join(dist, 'js', file))));
 await Promise.all([
   cp(join(root, 'src/components/studio-v133-tokens.css'), join(dist, 'css/studio-v133-tokens.css')),
   cp(join(root, 'src/components/studio-v133.css'), join(dist, 'css/studio-v133.css')),
-  cp(join(root, 'src/components/studio-v133-interactions.mjs'), join(dist, 'js/studio-v133-interactions.mjs')),
   cp(join(root, 'src/pages/home.css'), join(dist, 'css/home.css')),
-  cp(join(root, 'src/components/media-carousel-interactions.mjs'), join(dist, 'js/media-carousel-interactions.mjs')),
-  cp(join(root, 'src/components/detail-accordion-interactions.mjs'), join(dist, 'js/detail-accordion-interactions.mjs')),
-  cp(join(root, 'src/pages/home-interactions.mjs'), join(dist, 'js/home-interactions.mjs')),
 ]);
+
+const shortHash = (...files) => {
+  const hash = createHash('sha256');
+  for (const bytes of files) hash.update(bytes);
+  return hash.digest('hex').slice(0, 8);
+};
+const tokens = await readFile(join(dist, 'css/studio-v133-tokens.css'));
+const studioPath = 'css/studio-v133.css';
+const tokenImport = './studio-v133-tokens.css';
+const studioSource = await readFile(join(dist, studioPath), 'utf8');
+const studioCss = studioSource.replace(`"${tokenImport}"`, `"${tokenImport}?v=${shortHash(tokens)}"`);
+assert.notEqual(studioSource, studioCss, 'Missing studio token import');
+await writeFile(join(dist, studioPath), studioCss);
+
+const assetPaths = ['css/fonts.css', 'css/site.css', studioPath, 'css/home.css'];
+const assetVersions = Object.fromEntries(await Promise.all(assetPaths.map(async path => {
+  const bytes = await readFile(join(dist, path));
+  return [path, path === studioPath ? shortHash(bytes, tokens) : shortHash(bytes)];
+})));
+
+// Keep the entry URL and imports of shared modules identical so browsers evaluate them once.
+const modules = [
+  'site.mjs', 'assessment-engine.mjs',
+  'components/studio-v133-interactions.mjs', 'components/media-carousel-interactions.mjs',
+  'components/detail-accordion-interactions.mjs', 'assessment.mjs', 'gym.mjs', 'pages/home-interactions.mjs',
+];
+for (const modulePath of modules) {
+  const file = modulePath.split('/').at(-1);
+  const path = `js/${file}`;
+  const source = await readFile(join(root, 'src', modulePath), 'utf8');
+  const code = source.replace(/^(import\s+(?:[^'"]+?\s+from\s+)?)(['"])\.\/([\w-]+\.mjs)\2/gm,
+    (_, statement, quote, dependency) => {
+      const version = assetVersions[`js/${dependency}`];
+      assert(version, `Version ${dependency} before ${file}`);
+      return `${statement}${quote}./${dependency}?v=${version}${quote}`;
+    });
+  await writeFile(join(dist, path), code);
+  assetVersions[path] = shortHash(code);
+}
 
 const sitemapPaths = new Set(['amosconsole/index.html']);
 async function emitPage(options) {
   const output = join(dist, options.path);
   assert(!sitemapPaths.has(options.path), `Duplicate page: ${options.path}`);
   await mkdir(dirname(output), { recursive: true });
-  await writeFile(output, baseLayout({ ...options, apps: apps.details, store }));
+  await writeFile(output, baseLayout({ ...options, apps: apps.details, store, assetVersions }));
   sitemapPaths.add(options.path);
 }
 
@@ -77,7 +111,7 @@ await emitPage({
 });
 await emitPage({
   path: assessmentPath,
-  backLink: { href: './amosgym.html#science', label: '返回科学训练指南', midLabel: '返回指南', shortLabel: '返回' },
+  backLink: { href: './amosgym.html#science', label: '返回', ariaLabel: '返回科学训练指南' },
   brand: 'gym',
   title: 'L1–L6 科学训练自测',
   description: 'AK23 六维训练评估，按年龄、性别与训练目标计算 L1–L6 分级。身体数据全程在浏览器内处理。',
@@ -123,9 +157,8 @@ for (const { file, cover, description } of [...gymArticles, ...policyArticles]) 
     path,
     backLink: {
       href: (policy ? './' : '../') + gymPath,
-      label: '返回 AK23 运动馆',
-      midLabel: '返回运动馆',
-      shortLabel: '返回',
+      label: '返回',
+      ariaLabel: '返回 AK23 运动馆',
     },
     brand: 'gym',
     className: 'article-page amos-v133',

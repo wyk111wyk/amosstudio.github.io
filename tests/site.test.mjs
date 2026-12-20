@@ -52,18 +52,16 @@ test('only the AK23 articles and assessment place their return link before the n
     const assessment = path === assessmentPath;
     const href = assessment ? './amosgym.html#science' : articleLinks[path];
     const page = html[path];
-    const links = [...page.matchAll(/<a class="button nav-back"[^>]*>/g)].map(([link]) => link);
+    const links = [...page.matchAll(/(<a class="button nav-back"[^>]*>)([\s\S]*?)<\/a>/g)];
     assert.equal(links.length, href ? 1 : 0, path);
     if (!href) continue;
 
-    const label = assessment ? '返回科学训练指南' : '返回 AK23 运动馆';
-    const midLabel = assessment ? '返回指南' : '返回运动馆';
-    assert.deepEqual(htmlAttributes(links[0], 'href'), [href], path);
-    assert.deepEqual(htmlAttributes(links[0], 'aria-label'), [label], path);
+    const [, link, contents] = links[0];
+    const ariaLabel = assessment ? '返回科学训练指南' : '返回 AK23 运动馆';
+    assert.deepEqual(htmlAttributes(link, 'href'), [href], path);
+    assert.deepEqual(htmlAttributes(link, 'aria-label'), [ariaLabel], path);
     assert.match(page, /<nav class="shell navbar"[^>]*>\s*<div class="nav-start">\s*<a class="button nav-back"[^>]*>[\s\S]*?<\/a>\s*<a class="brand"/, path);
-    assert(page.includes(`<span class="nav-back-full">${label}</span>`), path);
-    assert(page.includes(`<span class="nav-back-mid">${midLabel}</span>`), path);
-    assert(page.includes('<span class="nav-back-short">返回</span>'), path);
+    assert.match(contents, /^\s*<svg aria-hidden="true"[^>]*>[\s\S]*?<\/svg>\s*<span>返回<\/span>\s*$/, path);
     if (assessment) {
       const intro = page.match(/<section class="content-card assessment-intro"[^>]*>[\s\S]*?<\/section>/)?.[0];
       assert(intro, path);
@@ -102,7 +100,7 @@ test('the homepage and console have no brand, and every app page has its own bra
   assert.equal(gymPages.length, 11);
   for (const path of gymPages) {
     assert.match(html[path], /class="[^"]* amos-v133"/, path);
-    assert.match(html[path], /href="[^"]*\/css\/studio-v133\.css"/, path);
+    assert.match(html[path], /href="[^"]*\/css\/studio-v133\.css\?v=[0-9a-f]{8}"/, path);
     assert.doesNotMatch(html[path], /href="[^"]*\/css\/(?:tokens|content-cards)\.css"/, path);
     assert.match(html[path], /data-component="SiteHudToast"/, path);
   }
@@ -156,6 +154,40 @@ test('internal links, scripts, styles, fonts and photos all resolve in dist', as
     }
   }
   assert(checked > 300, `Expected broad reference coverage, checked ${checked}`);
+});
+
+test('every local HTML stylesheet and module URL carries the emitted content fingerprint', async () => {
+  const tokenBytes = await readFile(join(dist, 'css/studio-v133-tokens.css'));
+  const tokenVersion = createHash('sha256').update(tokenBytes).digest('hex').slice(0, 8);
+  const studioPath = 'css/studio-v133.css';
+  const studioCss = await readFile(join(dist, studioPath), 'utf8');
+  assert(studioCss.includes(`@import "./studio-v133-tokens.css?v=${tokenVersion}";`));
+  for (const file of (await readdir(join(dist, 'js'))).filter(file => file.endsWith('.mjs'))) {
+    const code = await readFile(join(dist, 'js', file), 'utf8');
+    for (const [, reference] of code.matchAll(/^import\s+(?:[^'"]+?\s+from\s+)?['"](\.\/[^'"]+)['"]/gm)) {
+      const url = new URL(reference, `${siteUrl}/js/${file}`);
+      const bytes = await readFile(join(dist, url.pathname));
+      const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
+      assert.equal(url.search, `?v=${hash}`, `${file}: ${reference}`);
+    }
+  }
+
+  for (const [page, body] of Object.entries(html)) {
+    const references = [...htmlAttributes(body, 'href'), ...htmlAttributes(body, 'src')];
+    const assets = references.map(ref => new URL(ref, `${siteUrl}/${page}`))
+      .filter(url => url.origin === siteUrl && /^\/(?:css\/.+\.css|js\/.+\.mjs)$/.test(url.pathname));
+    if (page !== 'amosconsole/index.html') {
+      for (const required of ['/css/fonts.css', '/css/site.css', '/js/site.mjs']) {
+        assert(assets.some(url => url.pathname === required), `${page}: missing ${required}`);
+      }
+    }
+    for (const url of assets) {
+      const path = url.pathname.slice(1);
+      const hash = createHash('sha256').update(await readFile(join(dist, path)));
+      if (path === studioPath) hash.update(tokenBytes);
+      assert.equal(url.search, '?v=' + hash.digest('hex').slice(0, 8), `${page}: ${path}`);
+    }
+  }
 });
 
 test('pages are rendered HTML with local dependencies, metadata, shared landmarks and public IDs', async () => {
@@ -278,7 +310,7 @@ test('assessment code loads only on the self-assessment page and promotional pag
     if (path !== 'amosconsole/index.html') {
       assert.equal([...body.matchAll(/class="site-hud"/g)].length, 1, path);
     }
-    const assessed = /src="[^"]*\/js\/assessment\.mjs"/.test(body);
+    const assessed = /src="[^"]*\/js\/assessment\.mjs\?v=[0-9a-f]{8}"/.test(body);
     assert.equal(assessed, path === assessmentPath, path);
     if (!path.endsWith('deal.html')) assert.doesNotMatch(body, /美团|trainbook\.amosstudio\.com\.cn/, path);
   }
@@ -296,8 +328,8 @@ test('Amos助理 and Amos朗读者 render v1.3.3 introductions, features and scr
     const page = html[path];
     const { name, hero, about, sections } = content.details.find(app => app.path === path);
     assert(page.includes(`class="amos-v133 amos-${brand}"`), path);
-    assert.match(page, /href="\.\/css\/studio-v133\.css"/);
-    assert.match(page, /src="\.\/js\/studio-v133-interactions\.mjs"/);
+    assert.match(page, /href="\.\/css\/studio-v133\.css\?v=[0-9a-f]{8}"/);
+    assert.match(page, /src="\.\/js\/studio-v133-interactions\.mjs\?v=[0-9a-f]{8}"/);
     const heroCard = page.match(/<article\b[^>]*data-component="PageHeroBanner" data-variant="product"[\s\S]*?<\/article>/)?.[0];
     assert(heroCard, path);
     assert(heroCard.includes(`src="${asset('./', icon)}" alt="${name}应用图标" width="360" height="360"`));
@@ -371,8 +403,8 @@ test('Amos诗词 renders three introduction cards and two groups of illustrated 
   const page = html[path];
   const { hero, about, sections } = content.details.find(app => app.path === path);
   assert.match(page, /class="amos-v133 amos-poem"/);
-  assert.match(page, /href="\.\/css\/studio-v133\.css"/);
-  assert.match(page, /src="\.\/js\/studio-v133-interactions\.mjs"/);
+  assert.match(page, /href="\.\/css\/studio-v133\.css\?v=[0-9a-f]{8}"/);
+  assert.match(page, /src="\.\/js\/studio-v133-interactions\.mjs\?v=[0-9a-f]{8}"/);
   const banner = page.match(/<article\b[^>]*data-component="PageHeroBanner"[\s\S]*?<\/article>/)?.[0];
   assert(banner);
   assert.match(banner, /id="product-title">Amos诗词<\/h1>/);

@@ -194,7 +194,7 @@ function report(name, condition, details) {
   return { check: name, status: condition ? 'passed' : 'failed', count: 1, failures: condition ? [] : details };
 }
 
-async function inspectNavBack(page, route, width) {
+async function inspectNavBack(page, route) {
   const count = await page.locator('.nav-back').count();
   if (!route.backHref || count !== 1) {
     return report('navbar return link count', count === (route.backHref ? 1 : 0), [`${count} return links`]);
@@ -213,17 +213,32 @@ async function inspectNavBack(page, route, width) {
     const [button, logo, controls, nav] = [link, brand, actions, navbar].map(element => element.getBoundingClientRect());
     const center = box => (box.top + box.bottom) / 2;
     const style = getComputedStyle(link);
-    const labels = [...link.querySelectorAll('span')].filter(span => span.getClientRects().length);
+    const labels = link.querySelectorAll('span');
     const text = labels[0]?.getBoundingClientRect();
+    const root = document.documentElement;
+    const theme = getComputedStyle(root);
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = theme.getPropertyValue('--button').trim();
+    probe.style.color = theme.getPropertyValue('--on-button').trim();
+    probe.hidden = true;
+    root.append(probe);
+    const expected = getComputedStyle(probe);
+    const themeFill = Boolean(probe.style.backgroundColor && probe.style.color)
+      && style.backgroundColor === expected.backgroundColor
+      && style.borderTopColor === expected.backgroundColor
+      && style.color === expected.color;
+    probe.remove();
     return {
       ordered: logo.width > 0
         && button.left >= nav.left && button.right <= logo.left
         && logo.right <= controls.left && controls.right <= nav.right,
       aligned: [button, logo, controls].every(box => Math.abs(center(box) - center(nav)) <= 1),
-      fits: labels.length === 1 && text.left >= button.left && text.right <= button.right
+      fits: labels.length === 1 && text.width > 0 && text.height > 0
+        && text.left >= button.left && text.right <= button.right
         && text.top >= button.top && text.bottom <= button.bottom
         && document.documentElement.scrollWidth === innerWidth && nav.scrollWidth === nav.clientWidth,
-      labelClass: labels[0]?.className,
+      label: link.textContent.trim(),
+      themeFill,
       whiteSpace: style.whiteSpace,
       width: button.width,
       height: button.height,
@@ -234,12 +249,11 @@ async function inspectNavBack(page, route, width) {
       standalone: document.querySelectorAll('.article-shell .action-group, .assessment-intro .action-group').length,
     };
   });
-  const labelClass = width < 520 ? 'nav-back-short' : width < 920 ? 'nav-back-mid' : 'nav-back-full';
   return {
     ...report('navbar return link geometry and destination',
       actual.ordered && actual.aligned && actual.fits && actual.whiteSpace === 'nowrap'
         && actual.width >= 32 && actual.height >= 32 && actual.radius > 0 && actual.radius < 16
-        && actual.background !== 'rgba(0, 0, 0, 0)' && actual.labelClass === labelClass
+        && actual.themeFill && actual.label === '返回'
         && actual.href === route.backHref && actual.standalone === 0,
       [JSON.stringify(actual)]),
     actual,
@@ -1029,7 +1043,7 @@ async function checkRoute(context, origin, route, width, theme) {
         ['Incorrect mobile navigation state']));
     }
     checks.push(...await page.evaluate(inspectPage, specification(route, width, theme)));
-    checks.push(await inspectNavBack(page, route, width));
+    checks.push(await inspectNavBack(page, route));
     if (!route.passthrough) {
       checks.push(...await inspectBrand(page, route, theme));
       const brokenImages = await page.evaluate(() => [...document.images]
@@ -1190,6 +1204,22 @@ async function verifyGeometryMutations(browser, origin) {
     await verifyMutations(mobileMutations, articleSpec);
     const mutationCount = mutations.length + mobileMutations.length + 3;
     console.log(`Gate 1 self-check: ${mutationCount}/${mutationCount} browser mutations detected.`);
+
+    assert.equal((await inspectNavBack(page, articleRoute)).status, 'passed', 'Navbar return control fixture');
+    const returnMutations = [
+      '.nav-back { order: 1 }',
+      '.nav-back { transform: translateY(10px) }',
+      '.nav-back { background: transparent }',
+      '.nav-back { color: transparent }',
+    ];
+    for (const css of returnMutations) {
+      const style = await page.addStyleTag({ content: css });
+      assert.equal((await inspectNavBack(page, articleRoute)).status, 'failed', css);
+      await style.evaluate(element => element.remove());
+    }
+    await page.locator(`${navBackControl} span`).evaluate(label => { label.textContent = '返回运动馆'; });
+    assert.equal((await inspectNavBack(page, articleRoute)).status, 'failed', 'Extra return text');
+    console.log('Gate 1 navbar return self-check: 5/5 mutations detected.');
     await page.goto(origin + gymRoute.path, { waitUntil: 'networkidle' });
 
     await page.evaluate(async () => {
@@ -1338,9 +1368,9 @@ async function verifyNavBackResponsive(browser, origin) {
         await page.goto(origin + route.path);
         await page.evaluate(() => document.fonts.ready);
         const sizes = [];
-        for (const width of sample ? [320, 390, 519, 520, 768, 919, 920, 1440] : [320]) {
+        for (const width of sample ? [320, 390, 519, 520, 768, 919, 920, 1440] : [320, 390, 768, 1440]) {
           await page.setViewportSize({ width, height: 900 });
-          const { status, actual, failures: details } = await inspectNavBack(page, route, width);
+          const { status, actual, failures: details } = await inspectNavBack(page, route);
           const label = `${route.path} ${width}px ${theme}`;
           if (status !== 'passed') failures.push(`${label}: ${details.join(', ')}`);
           if (sample && [320, 390, 768, 1440].includes(width) && actual) {
@@ -1352,7 +1382,7 @@ async function verifyNavBackResponsive(browser, origin) {
           const [narrow, phone, tablet, desktop] = sizes;
           if (sizes.length !== 4 || narrow.width > phone.width || phone.width >= tablet.width || tablet.width >= desktop.width
             || narrow.fontSize > phone.fontSize || phone.fontSize >= tablet.fontSize || tablet.fontSize >= desktop.fontSize) {
-            failures.push(`${route.path} ${theme}: return link width and font must increase across the three label sizes`);
+            failures.push(`${route.path} ${theme}: return link width and font must follow the responsive sizes`);
           }
           const destination = new URL(route.backHref, page.url()).href;
           await page.locator(navBackControl).click();
